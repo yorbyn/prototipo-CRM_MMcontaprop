@@ -54,7 +54,8 @@ class Contacto(Auditado):
             raise ValidationError("Marca al menos un rol para el contacto.")
         if self.es_propietario and not self.rut:
             raise ValidationError({"rut": "El RUT es obligatorio para un propietario."})
-
+        if not (self.telefono.strip() or self.email.strip()):
+                    raise ValidationError("Indique al menos un teléfono o un correo para poder contactarlo.")
 
 class PreferenciaBusqueda(Auditado):
     """Qué busca un interesado. Un contacto puede tener varias (por ejemplo, casa en venta
