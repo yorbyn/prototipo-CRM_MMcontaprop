@@ -4,8 +4,10 @@
 {% block css %}<link href="{% static 'css/crm.css' %}" rel="stylesheet"><meta name="robots" content="noindex, nofollow">{% endblock %}
 {% block body_clase %}crm{% endblock %}
 {% block cuerpo %}
+{# Antes de dibujar el menú: si el usuario lo dejó oculto, se mantiene oculto (sin parpadeo). #}
+<script>try { if (localStorage.getItem("crm-menu") === "oculto") document.body.classList.add("menu-oculto"); } catch (e) {}</script>
 {% with ruta=request.resolver_match %}
-<aside class="crm-sidebar">
+<aside class="crm-sidebar" id="crm-sidebar">
   <a href="{% url 'core:dashboard' %}" class="logo-caja" title="Inicio del CRM">
     <img src="{% static 'img/logo.png' %}" alt="MMCONTAPROP">
   </a>
@@ -43,6 +45,8 @@
 </aside>
 {% endwith %}
 <main class="crm-main">
+  <button type="button" class="btn-menu" id="btn-menu" aria-controls="crm-sidebar" aria-expanded="true"
+          title="Ocultar o mostrar el menú"><i class="bi bi-list"></i><span class="visually-hidden">Menú</span></button>
   {% block contenido %}{% endblock %}
 </main>
 {% endblock %}
