@@ -1,5 +1,19 @@
 // Interacciones puntuales (sin frameworks).
 document.addEventListener("DOMContentLoaded", function () {
+  // Menú lateral: el botón lo oculta o lo abre y se recuerda la elección en este navegador.
+  var btnMenu = document.getElementById("btn-menu");
+  if (btnMenu) {
+    var pintar = function () {
+      btnMenu.setAttribute("aria-expanded", document.body.classList.contains("menu-oculto") ? "false" : "true");
+    };
+    btnMenu.addEventListener("click", function () {
+      var oculto = document.body.classList.toggle("menu-oculto");
+      try { localStorage.setItem("crm-menu", oculto ? "oculto" : "abierto"); } catch (e) {}
+      pintar();
+    });
+    pintar();
+  }
+
   // Confirmación antes de acciones destructivas: <form data-confirmar="¿Seguro?">
   document.querySelectorAll("form[data-confirmar]").forEach(function (form) {
     form.addEventListener("submit", function (e) {

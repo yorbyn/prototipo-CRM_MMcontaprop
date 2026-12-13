@@ -148,7 +148,17 @@ class Propiedad(Auditado):
             errores.append("Debe escribir una descripción comercial antes de publicar.")
         if not self.pk or not (self.fotos.exists() or self.tiene_fotos_de_solicitud()):
             errores.append("Debe subir al menos una fotografía antes de publicar.")
+        if self.encargo_vigente is None:
+            errores.append("Debe registrar un encargo de corretaje vigente (con su % de comisión) antes de publicar.")
         return errores
+
+    @property
+    def encargo_vigente(self):
+        """Encargo de corretaje que cubre la fecha de hoy, o None."""
+        if not self.pk:
+            return None
+        hoy = timezone.localdate()
+        return self.encargos.filter(fecha_inicio__lte=hoy, fecha_vencimiento__gte=hoy).first()
 
     def clean(self):
         if self.operacion == self.Operacion.ARRIENDO and not self.modalidad_arriendo:

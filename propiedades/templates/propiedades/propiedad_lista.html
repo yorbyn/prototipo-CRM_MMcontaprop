@@ -4,9 +4,9 @@
 {% block contenido %}
 <div class="crm-encabezado">
   <div><h1>Inventario de propiedades</h1><div class="sub">{{ total }} propiedad{{ total|pluralize:"es" }}</div></div>
+  <a href="{% url 'propiedades:propiedad_crear' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Nueva propiedad</a>
 </div>
 
-<a href="{% url 'propiedades:propiedad_crear' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Nueva propiedad</a>
 <form method="get" class="filtros">
   <div class="row g-2 align-items-end">
     <div class="col-lg-4">{{ filtros.q }}</div>
