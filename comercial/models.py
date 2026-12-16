@@ -308,8 +308,7 @@ class Operacion(Auditado):
         """Comisión según el encargo de corretaje vigente hoy. Devuelve (monto, encargo) o (None, None)."""
         if precio_final is None:
             return None, None
-        hoy = timezone.localdate()
-        encargo = propiedad.encargos.filter(fecha_inicio__lte=hoy, fecha_vencimiento__gte=hoy).first()
+        encargo = propiedad.encargos.vigentes().first()
         if encargo is None:
             return None, None
         return (Decimal(precio_final) * encargo.comision_pct / 100).quantize(Decimal("0.01")), encargo
