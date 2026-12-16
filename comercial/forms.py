@@ -2,6 +2,7 @@ from django import forms
 from django.db.models import Q
 
 from contactos.models import Contacto
+from core.forms import textos_vacios
 from propiedades.models import Propiedad
 
 from .models import ESTADOS_NO_OFRECIBLES, Oferta, Operacion, Oportunidad
@@ -32,6 +33,7 @@ class OportunidadForm(forms.ModelForm):
         self.fields["contacto"].queryset = Contacto.objects.filter(es_interesado=True).order_by("nombre")
         self.fields["contacto"].help_text = "Solo contactos con rol de interesado."
         self.fields["propiedad"].queryset = propiedades_ofrecibles()
+        textos_vacios(self, contacto="Elige el interesado", propiedad="Sin propiedad por ahora")
 
     def clean(self):
         datos = super().clean()
@@ -68,6 +70,7 @@ class AsignarPropiedadForm(forms.Form):
             # El interesado no puede ser el propietario.
             propiedades = propiedades.exclude(propietario_id=oportunidad.contacto_id)
         self.fields["propiedad"].queryset = propiedades
+        textos_vacios(self, propiedad="Elige una propiedad")
 
 
 class FiltroOportunidadesForm(forms.Form):

@@ -21,7 +21,7 @@ def catalogo(request):
     propiedades = propiedades_publicas()
     if form.is_valid():
         datos = form.cleaned_data
-        for campo in ("operacion", "tipo", "zona"):
+        for campo in ("operacion", "tipo", "region"):
             if datos[campo]:
                 propiedades = propiedades.filter(**{campo: datos[campo]})
         if datos["dormitorios"]:

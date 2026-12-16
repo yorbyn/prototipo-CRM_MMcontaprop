@@ -1,6 +1,8 @@
 from django import forms
 from django.db.models import Q
 
+from core.forms import textos_vacios
+from propiedades.forms import RegionYComunaMixin
 from propiedades.models import TipoPropiedad
 
 from .models import Encargo, SolicitudCaptacion
@@ -9,21 +11,21 @@ from .models import Encargo, SolicitudCaptacion
 # exactamente esta lista (nunca estado, origen, observaciones ni relaciones).
 CAMPOS_SOLICITUD_PUBLICOS = [
     "nombre", "rut", "email", "telefono",
-    "tipo", "operacion", "modalidad_arriendo", "zona", "comuna", "direccion",
+    "tipo", "operacion", "modalidad_arriendo", "comuna", "direccion",
     "dormitorios", "banos", "superficie_util", "superficie_total",
     "precio_esperado", "moneda", "comentarios",
 ]
 
 
-class SolicitudBaseForm(forms.ModelForm):
+class SolicitudBaseForm(RegionYComunaMixin, forms.ModelForm):
     """Base del formulario del CRM y del portal («Ofrecer mi propiedad»)."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["modalidad_arriendo"].choices = [("", "—")] + list(self.fields["modalidad_arriendo"].choices)[1:]
         # Tipos activos, más el que ya tenía la solicitud.
         self.fields["tipo"].queryset = TipoPropiedad.objects.filter(Q(activo=True) | Q(pk=self.instance.tipo_id))
-        self.fields["tipo"].empty_label = "Elige un tipo"
+        textos_vacios(self, tipo="Elige un tipo", operacion="Elige una operación", modalidad_arriendo="Solo si es arriendo")
+        self.agregar_region_y_comuna()
 
 
 class SolicitudForm(SolicitudBaseForm):

@@ -43,7 +43,7 @@ def propiedad_lista(request):
                 Q(codigo__icontains=q) | Q(titulo__icontains=q) | Q(comuna__icontains=q)
                 | Q(propietario__nombre__icontains=q) | Q(direccion_exacta__icontains=q)
             )
-        for campo in ("estado", "operacion", "tipo", "zona"):
+        for campo in ("estado", "operacion", "tipo", "region"):
             if datos[campo]:
                 propiedades = propiedades.filter(**{campo: datos[campo]})
         # El precio solo se compara en una moneda (no se convierte UF a pesos).

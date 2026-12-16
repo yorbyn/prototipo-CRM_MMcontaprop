@@ -10,6 +10,65 @@ from core.models import Auditado
 from core.validators import EXTENSIONES_FOTO, TamanoMaximoValidator, almacenamiento_privado, nombre_aleatorio
 
 
+class Region(models.Model):
+    """Región de Chile. Se cargan al migrar desde datos_chile.py (lista oficial incluida)."""
+    codigo = models.CharField("código", max_length=2, primary_key=True)
+    nombre = models.CharField("nombre", max_length=80)
+    orden = models.PositiveSmallIntegerField("orden de norte a sur", default=0)
+
+    class Meta:
+        ordering = ["orden", "codigo"]
+        verbose_name = "región"
+        verbose_name_plural = "regiones"
+
+    def __str__(self):
+        return self.nombre
+
+
+class Comuna(models.Model):
+    """Comuna de Chile. La clave es el nombre sin tildes ni mayúsculas («Ñuñoa» -> «nunoa»),
+    así se encuentra aunque se escriba distinto."""
+    region = models.ForeignKey(Region, on_delete=models.PROTECT, related_name="comunas", verbose_name="región")
+    nombre = models.CharField("nombre", max_length=80)
+    clave = models.SlugField("clave", max_length=80, unique=True, editable=False)
+
+    class Meta:
+        ordering = ["nombre"]
+        verbose_name = "comuna"
+        verbose_name_plural = "comunas"
+
+    def __str__(self):
+        return self.nombre
+
+    def save(self, *args, **kwargs):
+        self.clave = slugify(self.nombre)
+        super().save(*args, **kwargs)
+
+
+def buscar_comuna(nombre):
+    """La comuna con ese nombre, sin importar tildes ni mayúsculas, o None si no existe."""
+    clave = slugify(nombre or "")
+    return Comuna.objects.select_related("region").filter(clave=clave).first() if clave else None
+
+
+def comunas_agrupadas(vacio="Elige una comuna"):
+    """Opciones para un <select>: las comunas agrupadas por región, de norte a sur."""
+    regiones = Region.objects.prefetch_related("comunas")
+    return [("", vacio)] + [(r.nombre, [(c.nombre, c.nombre) for c in r.comunas.all()]) for r in regiones]
+
+
+def asignar_comuna(obj, obligatoria=True):
+    """Deja en obj (propiedad o solicitud) la comuna con su nombre oficial y su región.
+    Con obligatoria=True, si la comuna no existe avisa con un error en el formulario."""
+    comuna = buscar_comuna(obj.comuna)
+    if comuna:
+        obj.comuna, obj.region = comuna.nombre, comuna.region
+    elif obligatoria:
+        raise ValidationError({"comuna": "Elige una comuna de la lista."})
+    else:
+        obj.region = None
+
+
 class TipoPropiedad(models.Model):
     """Catálogo de tipos de inmueble (Casa, Departamento...) que mantiene la administradora.
 
@@ -52,11 +111,6 @@ class Propiedad(Auditado):
         CLP = "CLP", "Pesos (CLP)"
         UF = "UF", "UF"
 
-    class Zona(models.TextChoices):
-        NORTE = "norte", "Norte"
-        CENTRO = "centro", "Centro"
-        SUR = "sur", "Sur"
-
     class Estado(models.TextChoices):
         BORRADOR = "borrador", "Borrador"
         DISPONIBLE = "disponible", "Disponible (publicada)"
@@ -94,8 +148,10 @@ class Propiedad(Auditado):
     video_url = models.URLField("enlace de video (opcional)", blank=True)
 
     # --- Ubicación ---
-    zona = models.CharField(max_length=10, choices=Zona.choices)
     comuna = models.CharField(max_length=80, help_text="Se muestra en el portal.")
+    # La región no se elige: sale de la comuna al guardar (ver asignar_comuna).
+    region = models.ForeignKey(Region, on_delete=models.PROTECT, null=True, blank=True, editable=False,
+                               related_name="propiedades", verbose_name="región")
     sector_publico = models.CharField("referencia pública", max_length=120, blank=True,
                                       help_text="Se muestra en el portal. Ej.: Cerca de av. principal. "
                                                 "No escribir la dirección exacta.")
@@ -161,6 +217,7 @@ class Propiedad(Auditado):
         return self.encargos.filter(fecha_inicio__lte=hoy, fecha_vencimiento__gte=hoy).first()
 
     def clean(self):
+        asignar_comuna(self)
         if self.operacion == self.Operacion.ARRIENDO and not self.modalidad_arriendo:
             raise ValidationError({"modalidad_arriendo": "Indica si el arriendo es permanente o temporal."})
         if self.operacion == self.Operacion.VENTA:
@@ -171,6 +228,7 @@ class Propiedad(Auditado):
                 raise ValidationError(errores)
 
     def save(self, *args, **kwargs):
+        asignar_comuna(self, obligatoria=False)
         # La primera vez que se publica se guarda la fecha (para calcular los días en mercado).
         if self.estado == self.Estado.DISPONIBLE and self.publicada_desde is None:
             self.publicada_desde = timezone.now()

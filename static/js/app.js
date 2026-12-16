@@ -1,5 +1,27 @@
 // Interacciones puntuales (sin frameworks).
 document.addEventListener("DOMContentLoaded", function () {
+  // Región y comuna: la lista de comunas muestra solo las de la región elegida.
+  // Se guarda una copia de los grupos (uno por región) y se muestran solo las comunas de la elegida, sin el título del grupo.
+  document.querySelectorAll("select[data-comunas]").forEach(function (region) {
+    var comuna = region.form && region.form.querySelector('select[name$="comuna"]');
+    if (!comuna) return;
+    var grupos = Array.prototype.map.call(comuna.querySelectorAll("optgroup"), function (g) { return g.cloneNode(true); });
+    var filtrar = function () {
+      var elegida = comuna.value;
+      var nombreRegion = region.value ? region.options[region.selectedIndex].text : "";
+      comuna.innerHTML = "";
+      comuna.add(new Option(nombreRegion ? "Elige una comuna" : "Primero elige una región", ""));
+      grupos.forEach(function (g) {
+        if (g.label === nombreRegion) Array.prototype.forEach.call(g.children, function (o) { comuna.appendChild(o.cloneNode(true)); });
+      });
+      comuna.value = elegida;
+      if (comuna.value !== elegida) comuna.value = "";
+      comuna.disabled = !nombreRegion;
+    };
+    region.addEventListener("change", filtrar);
+    filtrar();
+  });
+
   // Menú lateral: el botón lo oculta o lo abre y se recuerda la elección en este navegador.
   var btnMenu = document.getElementById("btn-menu");
   if (btnMenu) {

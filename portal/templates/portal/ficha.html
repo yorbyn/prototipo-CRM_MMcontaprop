@@ -32,7 +32,7 @@
       <div class="mt-4">
         <span class="badge bg-morado mb-2">{{ p.operacion }}{% if p.modalidad_arriendo %} · {{ p.modalidad_arriendo|lower }}{% endif %}</span>
         <h1 class="h3">{{ p.titulo }}</h1>
-        <div class="text-secondary"><i class="bi bi-geo-alt"></i> {{ p.comuna }} · Zona {{ p.zona|lower }}{% if p.sector_publico %} · {{ p.sector_publico }}{% endif %}</div>
+        <div class="text-secondary"><i class="bi bi-geo-alt"></i> {{ p.comuna }}{% if p.region %} · Región de {{ p.region }}{% endif %}{% if p.sector_publico %} · {{ p.sector_publico }}{% endif %}</div>
       </div>
 
       <div class="ficha-rasgos my-4">

@@ -99,7 +99,7 @@
       <div class="tarjeta-cuerpo">
         <div class="dato-privado mb-3"><div class="small text-secondary">Dirección exacta</div>{{ propiedad.direccion_exacta }}</div>
         <div class="small text-secondary">Se muestra en el portal</div>
-        <div class="mb-3">{{ propiedad.get_zona_display }} · {{ propiedad.comuna }}{% if propiedad.sector_publico %} · {{ propiedad.sector_publico }}{% endif %}</div>
+        <div class="mb-3">{{ propiedad.comuna }}{% if propiedad.region %} · Región de {{ propiedad.region }}{% endif %}{% if propiedad.sector_publico %} · {{ propiedad.sector_publico }}{% endif %}</div>
         <div class="small text-secondary">Propietario</div>
         <div class="mb-3 fw-semibold">{{ propiedad.propietario }}
           <div class="small fw-normal">{{ propiedad.propietario.rut|rut }}{% if propiedad.propietario.telefono %} · {{ propiedad.propietario.telefono }}{% endif %}</div></div>

@@ -6,13 +6,14 @@ CAMPOS_PUBLICOS = (
     "id", "codigo", "titulo", "tipo", "operacion", "modalidad_arriendo",
     "precio", "moneda", "descripcion", "dormitorios", "banos", "estacionamientos",
     "superficie_util", "superficie_total", "caracteristicas", "video_url",
-    "zona", "comuna", "sector_publico", "estado", "actualizado",
+    "region__nombre", "comuna", "sector_publico", "estado", "actualizado",
 )
 
 
 def propiedades_publicas():
     return (
         Propiedad.objects.filter(estado=Propiedad.Estado.DISPONIBLE)
+        .select_related("region")
         .only(*CAMPOS_PUBLICOS)
         .prefetch_related(Prefetch("fotos", queryset=FotoPropiedad.objects.only("id", "imagen", "propiedad_id", "es_principal", "orden")))
     )
@@ -37,7 +38,7 @@ def ficha_publica(p):
         "superficie_total": p.superficie_total,
         "caracteristicas": p.caracteristicas,
         "video_url": p.video_url,
-        "zona": p.get_zona_display(),
+        "region": p.region.nombre if p.region else "",
         "comuna": p.comuna,
         "sector_publico": p.sector_publico,
         "fotos": fotos,
