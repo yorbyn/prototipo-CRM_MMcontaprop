@@ -38,9 +38,13 @@ body.portal { background: #fff; }
 .ficha-miniaturas img { width: 86px; height: 60px; object-fit: cover; display: block; }
 
 .ficha-precio { font-family: "Montserrat"; font-size: 2rem; font-weight: 700; }
-.ficha-rasgos { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: .75rem; }
-.ficha-rasgos div { background: var(--mm-morado-claro); border-radius: .75rem; padding: .75rem; text-align: center; }
-.ficha-rasgos .num { font-family: "Montserrat"; font-weight: 700; font-size: 1.2rem; color: var(--mm-morado-oscuro); }
+/* Rasgos de la ficha: una tarjeta por dato. Solo los hijos directos son tarjetas (.num y .txt también son div). */
+.ficha-rasgos { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: .6rem; }
+.ficha-rasgos > div { background: var(--mm-morado-claro); border-radius: .75rem; padding: .7rem .5rem; text-align: center; min-width: 0;
+  display: flex; flex-direction: column; justify-content: center; }
+.ficha-rasgos .num { font-family: "Montserrat"; font-weight: 700; font-size: 1.15rem; line-height: 1.25; color: var(--mm-morado-oscuro); overflow-wrap: break-word; }
+.ficha-rasgos .num-texto { font-size: .95rem; }  /* el tipo es una palabra larga ("Departamento") */
+@media (max-width: 576px) { .ficha-rasgos .num-texto { font-size: .8rem; } }
 .ficha-rasgos .txt { font-size: .78rem; color: var(--mm-gris); }
 
 .panel-consulta { border: 1px solid var(--mm-borde); border-radius: 1rem; padding: 1.5rem; position: sticky; top: 1rem; }

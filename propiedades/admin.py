@@ -2,11 +2,12 @@ from django.contrib import admin
 from django.urls import reverse
 from django.utils.html import format_html
 
-from .models import ComprobantePago, FotoPropiedad, Propiedad, TipoPropiedad
+from .models import ComprobantePago, FotoPropiedad, Propiedad, TipoPropiedad, ValorUF
 
 admin.site.register(TipoPropiedad)
 admin.site.register(Propiedad)
 admin.site.register(FotoPropiedad)
+admin.site.register(ValorUF)
 
 
 @admin.register(ComprobantePago)

@@ -7,28 +7,24 @@ from core.validators import normalizar_rut
 register = template.Library()
 
 
-def _miles(entero):
-    return f"{entero:,}".replace(",", ".")
+def formato_miles(numero, decimales=0):
+    """Número con formato chileno: 1234567 -> '1.234.567'; con 2 decimales, 4500.5 -> '4.500,50'."""
+    texto = f"{numero:,.{decimales}f}"  # formato inglés: 4,500.50
+    return texto.replace(",", "_").replace(".", ",").replace("_", ".")
 
 
 @register.filter
 def precio(valor, moneda="CLP"):
-    """Formatea un precio: '$ 120.000.000' o 'UF 4.500,50'."""
+    """Formatea un precio: '$ 120.000.000' o 'UF 4.500,5' (sin ',00' si es entero)."""
     if valor in (None, ""):
         return "Precio a consultar"
     try:
         valor = Decimal(valor)
-    except (InvalidOperation, TypeError):
+    except (InvalidOperation, TypeError, ValueError):
         return valor
     if moneda == "UF":
-        valor = valor.quantize(Decimal("0.01"))
-        entero = int(valor)
-        decimales = int((valor - entero) * 100)
-        texto = _miles(entero)
-        if decimales:
-            texto += f",{decimales:02d}"
-        return f"UF {texto}"
-    return f"$ {_miles(int(round(valor)))}"
+        return "UF " + formato_miles(valor, 2).removesuffix(",00")
+    return "$ " + formato_miles(valor)
 
 
 @register.filter
@@ -38,7 +34,7 @@ def rut(valor):
     if not r or "-" not in r:
         return valor or ""
     cuerpo, dv = r.split("-")
-    return f"{_miles(int(cuerpo))}-{dv}"
+    return f"{formato_miles(int(cuerpo))}-{dv}"
 
 
 @register.filter

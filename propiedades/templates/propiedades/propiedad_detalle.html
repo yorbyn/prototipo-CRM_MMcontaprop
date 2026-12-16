@@ -1,5 +1,5 @@
 {% extends "core/base_crm.html" %}
-{% load formato %}
+{% load formato uf %}
 {% block titulo_crm %}{{ propiedad.codigo }}{% endblock %}
 {% block contenido %}
 <div class="crm-encabezado">
@@ -52,7 +52,7 @@
     <div class="tarjeta mb-3"><div class="tarjeta-titulo">Ficha comercial</div>
       <div class="tarjeta-cuerpo">
         <div class="row g-3 mb-3">
-          <div class="col-sm-4"><div class="small text-secondary">Precio</div><div class="fs-4 fw-bold">{{ propiedad.precio|precio:propiedad.moneda }}</div></div>
+          <div class="col-sm-4"><div class="small text-secondary">Precio</div><div class="fs-4 fw-bold">{{ propiedad.precio|precio:propiedad.moneda }}</div><div class="small text-secondary">{{ propiedad.precio|en_pesos:propiedad.moneda }}</div></div>
           <div class="col-4 col-sm-2"><div class="small text-secondary">Dormitorios</div><div class="fs-5">{{ propiedad.dormitorios|default:"—" }}</div></div>
           <div class="col-4 col-sm-2"><div class="small text-secondary">Baños</div><div class="fs-5">{{ propiedad.banos|default:"—" }}</div></div>
           <div class="col-4 col-sm-2"><div class="small text-secondary">Estacionam.</div><div class="fs-5">{{ propiedad.estacionamientos|default:"—" }}</div></div>

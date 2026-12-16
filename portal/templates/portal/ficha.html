@@ -1,6 +1,6 @@
 {% extends "portal/base_portal.html" %}
 {% load crispy_forms_tags %}
-{% load formato %}
+{% load formato uf %}
 {% block titulo %}{{ p.titulo }} · {{ EMPRESA.nombre }}{% endblock %}
 {% block contenido %}
 {# Esta plantilla solo recibe el diccionario público "p" (ver portal/publico.py). #}
@@ -36,7 +36,7 @@
       </div>
 
       <div class="ficha-rasgos my-4">
-        <div><div class="num">{{ p.tipo }}</div><div class="txt">Tipo</div></div>
+        <div><div class="num num-texto">{{ p.tipo }}</div><div class="txt">Tipo</div></div>
         {% if p.dormitorios %}<div><div class="num">{{ p.dormitorios }}</div><div class="txt">Dormitorios</div></div>{% endif %}
         {% if p.banos %}<div><div class="num">{{ p.banos }}</div><div class="txt">Baños</div></div>{% endif %}
         {% if p.estacionamientos %}<div><div class="num">{{ p.estacionamientos }}</div><div class="txt">Estacionamientos</div></div>{% endif %}
@@ -56,7 +56,7 @@
     <div class="col-lg-4">
       <div class="panel-consulta">
         <div class="small text-secondary">{{ p.operacion }}</div>
-        <div class="ficha-precio mb-3">{{ p.precio|precio:p.moneda }}</div>
+        <div class="ficha-precio mb-0">{{ p.precio|precio:p.moneda }}</div><div class="text-secondary mb-3">{{ p.precio|en_pesos:p.moneda }}</div>
         <div class="small text-secondary mb-3">Código {{ p.codigo }}</div>
         <h2 class="h6">¿Te interesa? Escríbenos</h2>
         <form method="post" class="validar" novalidate>

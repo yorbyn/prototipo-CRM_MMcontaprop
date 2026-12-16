@@ -205,6 +205,21 @@ def ruta_comprobante(instancia, nombre):
     return f"comprobantes/{instancia.propiedad_id}/{nombre_aleatorio(nombre)}"
 
 
+class ValorUF(models.Model):
+    """Valor de la UF en pesos para un día. Se guarda para no consultar la API en cada página
+    y para seguir mostrando la conversión si la API no responde (ver propiedades/uf.py)."""
+    fecha = models.DateField("fecha", unique=True)
+    valor = models.DecimalField("valor en pesos", max_digits=10, decimal_places=2)
+
+    class Meta:
+        ordering = ["-fecha"]
+        verbose_name = "valor de la UF"
+        verbose_name_plural = "valores de la UF"
+
+    def __str__(self):
+        return f"UF {self.fecha:%d-%m-%Y}: $ {self.valor}"
+
+
 class ComprobantePago(Auditado):
     """Comprobante de pago de una propiedad (arriendo, gastos comunes, contribuciones...).
     La imagen es privada: se guarda fuera de media/ y solo se ve o descarga desde el CRM."""
