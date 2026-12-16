@@ -3,3 +3,5 @@ Pillow>=11.0,<14
 python-dotenv
 django-crispy-forms
 crispy-bootstrap5
+google-api-python-client
+google-auth
