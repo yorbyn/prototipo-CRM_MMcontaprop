@@ -45,3 +45,21 @@ def avisar_captacion(solicitud, request):
         "dormitorios": solicitud.dormitorios,
         "banos": solicitud.banos,
     }, responder_a=solicitud.email, solicitud=solicitud)
+
+
+def avisar_oportunidad(oportunidad, datos, request):
+    """Alguien escribió desde la ficha de una propiedad o desde la página «Contacto».
+    datos es lo que escribió recién: su ficha de contacto puede tener datos más antiguos."""
+    propiedad = oportunidad.propiedad
+    _avisar("aviso-oportunidad", {
+        "nombre": datos["nombre"],
+        "correo": datos["email"],
+        "telefono": datos["telefono"],
+        "mensaje": datos["mensaje"],
+        "enlace_crm": request.build_absolute_uri(oportunidad.get_absolute_url()),
+        "origen": "ficha de una propiedad" if propiedad else "página de contacto",
+        "propiedad": propiedad.titulo if propiedad else "Consulta general, sin propiedad",
+        "codigo": propiedad.codigo if propiedad else "-",
+        "precio": precio(propiedad.precio, propiedad.moneda) if propiedad else "-",
+        "comuna": propiedad.comuna if propiedad else "-",
+    }, responder_a=datos["email"], oportunidad=oportunidad, contacto=oportunidad.contacto, propiedad=propiedad)

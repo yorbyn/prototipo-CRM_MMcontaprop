@@ -10,7 +10,7 @@ from django.shortcuts import redirect, render
 
 from captacion.models import MAX_FOTOS_SOLICITUD, SolicitudCaptacion
 from comercial.models import Oportunidad
-from correo.avisos import avisar_captacion
+from correo.avisos import avisar_captacion, avisar_oportunidad
 from propiedades.models import Propiedad
 
 from .forms import BusquedaForm, ConsultaForm, FotoSolicitudForm, OfrecerPropiedadForm
@@ -52,7 +52,10 @@ def ficha(request, codigo):
         "mensaje": f"Hola, me interesa la propiedad {propiedad.codigo}. ¿Podrían enviarme más información?",
     })
     if request.method == "POST" and form.is_valid():
-        Oportunidad.desde_portal(**form.cleaned_data, propiedad=propiedad, origen=Oportunidad.Origen.PORTAL)
+        # Si ya tenía una consulta abierta por esta propiedad se reutiliza, pero igual se avisa: el mensaje es nuevo.
+        oportunidad, _ = Oportunidad.desde_portal(**form.cleaned_data, propiedad=propiedad,
+                                                  origen=Oportunidad.Origen.PORTAL)
+        avisar_oportunidad(oportunidad, form.cleaned_data, request)
         messages.success(request, "¡Gracias! Recibimos tu consulta y te contactaremos a la brevedad.")
         return redirect("portal:ficha", codigo=codigo)
     return render(request, "portal/ficha.html", {"p": ficha_publica(propiedad), "form": form})
@@ -99,7 +102,8 @@ def contacto(request):
     """Mensaje general a la corredora. Abre una oportunidad nueva sin propiedad."""
     form = ConsultaForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        Oportunidad.desde_portal(**form.cleaned_data, origen=Oportunidad.Origen.CONTACTO)
+        oportunidad, _ = Oportunidad.desde_portal(**form.cleaned_data, origen=Oportunidad.Origen.CONTACTO)
+        avisar_oportunidad(oportunidad, form.cleaned_data, request)
         messages.success(request, "¡Gracias! Recibimos tu mensaje y te responderemos a la brevedad.")
         return redirect("portal:contacto")
     return render(request, "portal/contacto.html", {"form": form})
