@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 
 from comercial.models import Oportunidad
@@ -9,8 +10,9 @@ from core.permisos import crm_requerido
 from propiedades.models import Propiedad
 
 from .envio import correo_en_consola, enviados_hoy, enviar
-from .forms import PlantillaForm, RedactarForm
+from .forms import PlantillaAvisoForm, PlantillaForm, RedactarForm
 from .models import VARIABLES, Mensaje, PlantillaCorreo, reemplazar, valores_para
+from .textos_avisos import AVISOS
 
 
 def _contexto_envio(datos):
@@ -30,7 +32,7 @@ def _contexto_envio(datos):
 def redactar(request):
     datos = request.POST if request.method == "POST" else request.GET
     contacto, propiedad, oportunidad = _contexto_envio(datos)
-    plantilla = PlantillaCorreo.objects.filter(clave=datos.get("plantilla", "")).first()
+    plantilla = PlantillaCorreo.para_contactos().filter(clave=datos.get("plantilla", "")).first()
 
     if request.method == "POST":
         form = RedactarForm(request.POST, contacto_fijo=contacto)
@@ -68,7 +70,7 @@ def redactar(request):
 
     return render(request, "correo/redactar.html", {
         "form": form, "contacto": contacto, "propiedad": propiedad, "oportunidad": oportunidad,
-        "plantilla": plantilla, "plantillas": PlantillaCorreo.objects.all(), "variables": VARIABLES,
+        "plantilla": plantilla, "plantillas": PlantillaCorreo.para_contactos(), "variables": VARIABLES,
         "volver": datos.get("volver", ""), "en_consola": correo_en_consola(),
     })
 
@@ -85,17 +87,34 @@ def enviados(request):
 @crm_requerido
 def plantillas(request):
     return render(request, "correo/plantilla_lista.html", {
-        "plantillas": PlantillaCorreo.objects.all(), "variables": VARIABLES,
+        "plantillas": PlantillaCorreo.para_contactos(), "variables": VARIABLES,
+        "avisos": [PlantillaCorreo.de_aviso(clave) for clave in AVISOS],
     })
 
 
 @crm_requerido
 def plantilla_editar(request, pk=None):
     """Crea una plantilla (sin pk) o edita una existente."""
-    plantilla = get_object_or_404(PlantillaCorreo, pk=pk) if pk else PlantillaCorreo()
+    plantilla = get_object_or_404(PlantillaCorreo.para_contactos(), pk=pk) if pk else PlantillaCorreo()
     form = PlantillaForm(request.POST or None, instance=plantilla)
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, "Plantilla guardada.")
         return redirect("correo:plantillas")
     return render(request, "correo/plantilla_form.html", {"form": form, "plantilla": plantilla, "variables": VARIABLES})
+
+
+@crm_requerido
+def plantilla_aviso(request, clave):
+    """Edita la plantilla de un aviso automático. Se guarda en la base la primera vez que se edita."""
+    if clave not in AVISOS:
+        raise Http404("No existe ese aviso automático.")
+    plantilla = PlantillaCorreo.de_aviso(clave)
+    form = PlantillaAvisoForm(request.POST or None, instance=plantilla)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Plantilla del aviso guardada.")
+        return redirect("correo:plantillas")
+    return render(request, "correo/plantilla_form.html", {
+        "form": form, "plantilla": plantilla, "variables": plantilla.variables, "es_aviso": True,
+    })

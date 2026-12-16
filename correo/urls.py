@@ -10,4 +10,5 @@ urlpatterns = [
     path("plantillas/", views.plantillas, name="plantillas"),
     path("plantillas/nueva/", views.plantilla_editar, name="plantilla_crear"),
     path("plantillas/<int:pk>/", views.plantilla_editar, name="plantilla_editar"),
+    path("plantillas/aviso/<slug:clave>/", views.plantilla_aviso, name="plantilla_aviso"),
 ]
