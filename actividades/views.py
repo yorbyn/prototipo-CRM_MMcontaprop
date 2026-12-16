@@ -1,5 +1,6 @@
 from datetime import datetime, time, timedelta
 
+from django.conf import settings
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -11,6 +12,7 @@ from contactos.models import Contacto
 from core.permisos import crm_requerido
 from propiedades.models import Propiedad
 
+from . import google_calendar
 from .forms import ActividadForm, ProgramarForm
 from .models import Actividad
 
@@ -32,6 +34,12 @@ def _mostrar_errores(request, form):
             messages.error(request, e)
 
 
+def _sincronizar_google(request, actividad):
+    """Copia la actividad a Google Calendar. Si falla, la actividad ya está guardada: solo se avisa."""
+    if google_calendar.sincronizar(actividad) is False:
+        messages.warning(request, "La actividad se guardó, pero no se pudo copiar a Google Calendar.")
+
+
 def _contexto_agenda(request, form):
     tipo = request.GET.get("tipo", "")
     pendientes = Actividad.objects.agenda().select_related("contacto", "propiedad")
@@ -43,6 +51,7 @@ def _contexto_agenda(request, form):
     return {
         "tipo": tipo,
         "form": form,
+        "google_calendar_id": settings.GOOGLE_CALENDAR_ID if google_calendar.activo() else "",
         "vencidas": pendientes.filter(fecha__lt=ahora).order_by("fecha"),
         "hoy": pendientes.filter(fecha__gte=ahora, fecha__lte=fin_del_dia).order_by("fecha"),
         "proximas": proximas[:100],
@@ -64,8 +73,9 @@ def programar(request):
     """Programa una visita o tarea desde la agenda."""
     form = ProgramarForm(request.POST)
     if form.is_valid():
-        form.save()
+        actividad = form.save()
         messages.success(request, "Actividad programada.")
+        _sincronizar_google(request, actividad)
         return redirect("actividades:agenda")
     return render(request, "actividades/agenda.html", _contexto_agenda(request, form))
 
@@ -80,8 +90,9 @@ def programar_en(request, destino, pk):
     objeto = get_object_or_404(modelo, pk=pk)
     form = ProgramarForm(request.POST, fijo=destino, instance=_nueva_actividad(destino, objeto))
     if form.is_valid():
-        form.save()
+        actividad = form.save()
         messages.success(request, "Actividad programada. Aparece en la agenda.")
+        _sincronizar_google(request, actividad)
     else:
         _mostrar_errores(request, form)
     return redirect(objeto.get_absolute_url() + "#historial")
@@ -113,6 +124,8 @@ def completar(request, pk):
         actividad.estado = Actividad.Estado.REALIZADA
         actividad.save()
         messages.success(request, f"{actividad.get_tipo_display()} marcada como realizada.")
+        if actividad.google_evento_id:
+            _sincronizar_google(request, actividad)  # el evento pasa a «✔ ...» en Google Calendar
     # Solo se vuelve a una página de este mismo sitio.
     destino = request.POST.get("next", "")
     if url_has_allowed_host_and_scheme(destino, allowed_hosts={request.get_host()}):
