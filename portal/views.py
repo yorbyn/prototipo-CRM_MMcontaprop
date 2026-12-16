@@ -10,6 +10,7 @@ from django.shortcuts import redirect, render
 
 from captacion.models import MAX_FOTOS_SOLICITUD, SolicitudCaptacion
 from comercial.models import Oportunidad
+from correo.avisos import avisar_captacion
 from propiedades.models import Propiedad
 
 from .forms import BusquedaForm, ConsultaForm, FotoSolicitudForm, OfrecerPropiedadForm
@@ -85,6 +86,7 @@ def ofrecer(request):
                     foto = foto_form.save(commit=False)
                     foto.solicitud = solicitud
                     foto.save()
+            avisar_captacion(solicitud, request)  # fuera del atomic: la solicitud ya quedó guardada
             messages.success(request, "¡Gracias! Recibimos los datos de tu propiedad. "
                                       "Te contactaremos para coordinar una evaluación.")
             return redirect("portal:ofrecer")
