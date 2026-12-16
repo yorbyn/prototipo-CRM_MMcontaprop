@@ -1,14 +1,17 @@
+from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
 from comercial.models import Oportunidad
 from contactos.models import Contacto
 from core.permisos import crm_requerido
 from propiedades.models import Propiedad
 
+from .avisos import reenviar
 from .envio import correo_en_consola, enviados_hoy, enviar
 from .forms import PlantillaAvisoForm, PlantillaForm, RedactarForm
 from .models import VARIABLES, Mensaje, PlantillaCorreo, reemplazar, valores_para
@@ -81,7 +84,20 @@ def enviados(request):
                        30).get_page(request.GET.get("page"))
     return render(request, "correo/mensaje_lista.html", {
         "pagina": pagina, "hoy": enviados_hoy(), "en_consola": correo_en_consola(),
+        "correo_avisos": settings.CORREO_AVISOS,
     })
+
+
+@crm_requerido
+@require_POST
+def reenviar_aviso(request, pk):
+    """Reintenta un aviso automático que no se pudo enviar."""
+    mensaje = get_object_or_404(Mensaje, pk=pk, es_aviso=True, estado=Mensaje.Estado.ERROR)
+    if reenviar(mensaje):
+        messages.success(request, f"Aviso reenviado a {mensaje.para}.")
+    else:
+        messages.error(request, "El aviso volvió a fallar. Revise la configuración de Gmail y la conexión.")
+    return redirect("correo:enviados")
 
 
 @crm_requerido

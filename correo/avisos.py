@@ -63,3 +63,14 @@ def avisar_oportunidad(oportunidad, datos, request):
         "precio": precio(propiedad.precio, propiedad.moneda) if propiedad else "-",
         "comuna": propiedad.comuna if propiedad else "-",
     }, responder_a=datos["email"], oportunidad=oportunidad, contacto=oportunidad.contacto, propiedad=propiedad)
+
+
+def reenviar(mensaje):
+    """Vuelve a intentar un aviso que falló, al correo de avisos configurado ahora.
+    Devuelve True si se envió."""
+    mensaje.para = settings.CORREO_AVISOS or mensaje.para
+    if mensaje.solicitud:
+        responder_a = mensaje.solicitud.email
+    else:
+        responder_a = mensaje.contacto.email if mensaje.contacto else ""
+    return entregar(mensaje, responder_a=responder_a)
