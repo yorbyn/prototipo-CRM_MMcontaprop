@@ -137,3 +137,8 @@ CORREO_AVISOS = os.getenv("CORREO_AVISOS", "").strip() or EMPRESA["email"]
 EMPRESA["whatsapp"] = "".join(c for c in EMPRESA["telefono"] if c.isdigit())
 # Enlace que abre Gmail en la web con un correo nuevo dirigido a la empresa.
 EMPRESA["gmail"] = f"https://mail.google.com/mail/?view=cm&fs=1&to={EMPRESA['email']}" if EMPRESA["email"] else ""
+
+# --- Google Calendar. Sin ID o sin credenciales, las actividades no se sincronizan ---
+GOOGLE_CALENDAR_ID = os.getenv("GOOGLE_CALENDAR_ID", "")
+# Credenciales: el JSON de la cuenta de servicio, en una sola línea.
+GOOGLE_CREDENCIALES_JSON = os.getenv("GOOGLE_CREDENCIALES_JSON", "")

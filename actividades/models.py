@@ -43,6 +43,8 @@ class Actividad(Auditado):
                                   related_name="actividades")
     oportunidad = models.ForeignKey("comercial.Oportunidad", on_delete=models.CASCADE, null=True, blank=True,
                                     related_name="actividades")
+    # Id del evento en Google Calendar (vacío si no se ha sincronizado). Lo llena actividades/google_calendar.py.
+    google_evento_id = models.CharField("evento de Google Calendar", max_length=200, blank=True, editable=False)
 
     objects = ActividadQuerySet.as_manager()
 
