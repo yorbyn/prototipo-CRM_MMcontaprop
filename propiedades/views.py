@@ -1,10 +1,7 @@
-import os
-
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, Max, Q
-from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -13,6 +10,8 @@ from actividades.models import Actividad
 from captacion.models import SolicitudCaptacion, fotos_solicitud_pendientes, publicar_fotos_solicitud
 from comercial.cruce import interesados_para
 from comercial.models import Operacion
+from core.archivos import entregar_archivo
+from core.forms import errores_como_mensajes
 from core.permisos import crm_requerido
 from documentos.forms import DocumentoForm
 
@@ -25,6 +24,11 @@ from .forms import (
     TipoPropiedadForm,
 )
 from .models import ComprobantePago, FotoPropiedad, Propiedad, TipoPropiedad
+
+
+def volver_a(propiedad, seccion):
+    """Vuelve a la ficha de la propiedad, en la sección indicada (fotos, comprobantes...)."""
+    return redirect(f"{propiedad.get_absolute_url()}#{seccion}")
 
 
 # ---------------------------------------------------------------------------
@@ -168,7 +172,7 @@ def subir_fotos(request, pk):
     archivos = request.FILES.getlist("imagenes")  # el input permite elegir varias a la vez
     if not archivos:
         messages.error(request, "Selecciona al menos una fotografía.")
-        return redirect(propiedad.get_absolute_url() + "#fotos")
+        return volver_a(propiedad, "fotos")
 
     # Primero se validan todas: si una falla, no se guarda ninguna.
     forms = []
@@ -177,7 +181,7 @@ def subir_fotos(request, pk):
         if not form.is_valid():
             for error in form.errors["imagen"]:
                 messages.error(request, f"{archivo.name}: {error}")
-            return redirect(propiedad.get_absolute_url() + "#fotos")
+            return volver_a(propiedad, "fotos")
         forms.append(form)
 
     siguiente = (propiedad.fotos.aggregate(m=Max("orden"))["m"] or 0) + 1
@@ -189,7 +193,7 @@ def subir_fotos(request, pk):
         foto.es_principal = sin_principal and i == 0  # la primera queda de portada si no había
         foto.save()
     messages.success(request, f"{len(forms)} fotografía(s) subida(s).")
-    return redirect(propiedad.get_absolute_url() + "#fotos")
+    return volver_a(propiedad, "fotos")
 
 
 @crm_requerido
@@ -200,7 +204,7 @@ def foto_principal(request, foto_id):
     foto.es_principal = True
     foto.save()
     messages.success(request, "Foto principal actualizada.")
-    return redirect(foto.propiedad.get_absolute_url() + "#fotos")
+    return volver_a(foto.propiedad, "fotos")
 
 
 @crm_requerido
@@ -211,7 +215,7 @@ def eliminar_foto(request, foto_id):
     if propiedad.publicada and propiedad.fotos.count() == 1:
         messages.error(request, "Una propiedad publicada debe tener al menos una foto. "
                                 "Suba otra antes de eliminar esta o cambie su estado.")
-        return redirect(propiedad.get_absolute_url() + "#fotos")
+        return volver_a(propiedad, "fotos")
     era_principal = foto.es_principal
     foto.imagen.delete(save=False)  # borra el archivo del disco
     foto.delete()                   # borra el registro de la base de datos
@@ -221,7 +225,7 @@ def eliminar_foto(request, foto_id):
             primera.es_principal = True
             primera.save()
     messages.success(request, "Fotografía eliminada.")
-    return redirect(propiedad.get_absolute_url() + "#fotos")
+    return volver_a(propiedad, "fotos")
 
 
 # ---------------------------------------------------------------------------
@@ -284,31 +288,21 @@ def comprobante_subir(request, pk):
         form.save()
         messages.success(request, "Comprobante de pago agregado.")
     else:
-        for errores in form.errors.values():
-            for error in errores:
-                messages.error(request, error)
-    return redirect(propiedad.get_absolute_url() + "#comprobantes")
-
-
-def _archivo_comprobante(pk, descargar):
-    """Entrega la imagen. descargar=False: el navegador la muestra (la usa el modal «Ver»).
-    descargar=True: el navegador la guarda como archivo con el nombre del comprobante."""
-    comprobante = get_object_or_404(ComprobantePago, pk=pk)
-    imagen = comprobante.imagen
-    if not imagen.storage.exists(imagen.name):
-        raise Http404("El archivo no existe.")
-    extension = os.path.splitext(imagen.name)[1]
-    return FileResponse(imagen.open("rb"), as_attachment=descargar, filename=f"{comprobante.nombre}{extension}")
+        errores_como_mensajes(request, form)
+    return volver_a(propiedad, "comprobantes")
 
 
 @crm_requerido
 def comprobante_ver(request, pk):
-    return _archivo_comprobante(pk, descargar=False)
+    """Muestra la imagen en el navegador (la usa el modal «Ver»)."""
+    comprobante = get_object_or_404(ComprobantePago, pk=pk)
+    return entregar_archivo(comprobante.imagen, comprobante.nombre, descargar=False)
 
 
 @crm_requerido
 def comprobante_descargar(request, pk):
-    return _archivo_comprobante(pk, descargar=True)
+    comprobante = get_object_or_404(ComprobantePago, pk=pk)
+    return entregar_archivo(comprobante.imagen, comprobante.nombre)
 
 
 @crm_requerido
@@ -319,4 +313,4 @@ def comprobante_eliminar(request, pk):
     comprobante.imagen.delete(save=False)  # borra la imagen del disco
     comprobante.delete()                   # borra el registro de la base de datos
     messages.success(request, "Comprobante de pago eliminado.")
-    return redirect(propiedad.get_absolute_url() + "#comprobantes")
+    return volver_a(propiedad, "comprobantes")
