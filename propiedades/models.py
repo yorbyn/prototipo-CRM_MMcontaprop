@@ -213,8 +213,7 @@ class Propiedad(Auditado):
         """Encargo de corretaje que cubre la fecha de hoy, o None."""
         if not self.pk:
             return None
-        hoy = timezone.localdate()
-        return self.encargos.filter(fecha_inicio__lte=hoy, fecha_vencimiento__gte=hoy).first()
+        return self.encargos.vigentes().first()
 
     def clean(self):
         asignar_comuna(self)

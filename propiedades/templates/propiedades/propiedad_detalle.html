@@ -86,7 +86,7 @@
         {% for e in encargos %}
           <tr>
             <td class="small">{{ e.comision_texto }} % · {% if e.exclusividad %}con{% else %}sin{% endif %} exclusividad
-              <div class="text-secondary">{{ e.fecha_inicio|date:"d-m-Y" }} al {{ e.fecha_vencimiento|date:"d-m-Y" }}</div></td>
+              <div class="text-secondary">{{ e.fecha_inicio|date:"d-m-Y" }} {% if e.fecha_vencimiento %}al {{ e.fecha_vencimiento|date:"d-m-Y" }}{% else %}· sin vencimiento{% endif %}</div></td>
             <td class="text-end text-nowrap"><span class="estado estado-{{ e.estado_vigencia }}">{{ e.estado_vigencia|capfirst }}</span>
               <a href="{% url 'captacion:encargo_editar' e.pk %}" class="btn btn-sm btn-light ms-1" title="Editar"><i class="bi bi-pencil"></i></a></td>
           </tr>

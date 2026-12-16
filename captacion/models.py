@@ -17,7 +17,7 @@ from django.core.exceptions import ValidationError
 from django.core.files import File
 from django.core.validators import FileExtensionValidator, MaxValueValidator, MinValueValidator
 from django.db import models, transaction
-from django.db.models import Max
+from django.db.models import Max, Q
 from django.urls import reverse
 from django.utils import timezone
 
@@ -212,6 +212,13 @@ class SolicitudCaptacion(Auditado):
         self.save()
 
 
+class EncargoQuerySet(models.QuerySet):
+    def vigentes(self):
+        """Encargos que cubren la fecha de hoy. Sin vencimiento = indefinido (sigue vigente)."""
+        hoy = timezone.localdate()
+        return self.filter(Q(fecha_vencimiento__gte=hoy) | Q(fecha_vencimiento__isnull=True), fecha_inicio__lte=hoy)
+
+
 class Encargo(Auditado):
     """Encargo de corretaje pactado con el propietario."""
     propiedad = models.ForeignKey(Propiedad, on_delete=models.PROTECT, related_name="encargos")
@@ -222,7 +229,10 @@ class Encargo(Auditado):
     )
     exclusividad = models.BooleanField("con exclusividad", default=False)
     fecha_inicio = models.DateField("inicio")
-    fecha_vencimiento = models.DateField("vencimiento")
+    fecha_vencimiento = models.DateField("vencimiento", null=True, blank=True,
+                                         help_text="Déjalo vacío si el encargo no tiene vencimiento.")
+
+    objects = EncargoQuerySet.as_manager()
 
     class Meta:
         ordering = ["-fecha_inicio", "-id"]
@@ -233,18 +243,20 @@ class Encargo(Auditado):
         return f"Encargo {self.comision_pct}% · {self.propiedad.codigo}"
 
     def clean(self):
-        if self.fecha_inicio and self.fecha_vencimiento:
-            if self.fecha_vencimiento <= self.fecha_inicio:
-                raise ValidationError({"fecha_vencimiento": "El vencimiento debe ser posterior al inicio."})
-            # Dos encargos de la misma propiedad no pueden tener fechas que se crucen.
-            cruzados = Encargo.objects.filter(
-                propiedad_id=self.propiedad_id,
-                fecha_inicio__lte=self.fecha_vencimiento,
-                fecha_vencimiento__gte=self.fecha_inicio,
-            ).exclude(pk=self.pk)
-            if cruzados.exists():
-                raise ValidationError("Las fechas se cruzan con otro encargo de esta propiedad. "
-                                      "Para renovar, el nuevo encargo debe comenzar después del vencimiento anterior.")
+        if not self.fecha_inicio:
+            return
+        if self.fecha_vencimiento and self.fecha_vencimiento <= self.fecha_inicio:
+            raise ValidationError({"fecha_vencimiento": "El vencimiento debe ser posterior al inicio."})
+        # Dos encargos de la misma propiedad no pueden tener fechas que se crucen
+        # (un encargo sin vencimiento se cruza con todo lo que empieza después de él).
+        cruzados = Encargo.objects.filter(propiedad_id=self.propiedad_id).filter(
+            Q(fecha_vencimiento__gte=self.fecha_inicio) | Q(fecha_vencimiento__isnull=True)).exclude(pk=self.pk)
+        if self.fecha_vencimiento:
+            cruzados = cruzados.filter(fecha_inicio__lte=self.fecha_vencimiento)
+        if cruzados.exists():
+            raise ValidationError("Las fechas se cruzan con otro encargo de esta propiedad. "
+                                  "Para renovar, el nuevo encargo debe comenzar después del vencimiento anterior "
+                                  "(si el anterior no tiene vencimiento, ponle uno primero).")
 
     @property
     def estado_vigencia(self):
@@ -252,7 +264,7 @@ class Encargo(Auditado):
         hoy = timezone.localdate()
         if hoy < self.fecha_inicio:
             return "futuro"
-        if hoy > self.fecha_vencimiento:
+        if self.fecha_vencimiento and hoy > self.fecha_vencimiento:
             return "vencido"
         return "vigente"
 
@@ -266,8 +278,8 @@ class Encargo(Auditado):
 
     def resumen(self):
         exclusividad = "con exclusividad" if self.exclusividad else "sin exclusividad"
-        return (f"comisión {self.comision_texto} %, {exclusividad}, del "
-                f"{self.fecha_inicio:%d-%m-%Y} al {self.fecha_vencimiento:%d-%m-%Y}")
+        hasta = f"al {self.fecha_vencimiento:%d-%m-%Y}" if self.fecha_vencimiento else "sin vencimiento"
+        return f"comisión {self.comision_texto} %, {exclusividad}, del {self.fecha_inicio:%d-%m-%Y} {hasta}"
 
 
 # ---------------------------------------------------------------------------
