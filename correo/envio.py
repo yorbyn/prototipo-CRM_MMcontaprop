@@ -22,6 +22,22 @@ def enviados_hoy():
     return Mensaje.objects.filter(estado=Mensaje.Estado.ENVIADO, creado__date=timezone.localdate()).count()
 
 
+def entregar(mensaje, responder_a=""):
+    """Envía un Mensaje y lo guarda como enviado o con error. Nunca lanza excepciones por el envío."""
+    correo = EmailMessage(subject=mensaje.asunto, body=mensaje.cuerpo, from_email=settings.DEFAULT_FROM_EMAIL,
+                          to=[mensaje.para], reply_to=[responder_a] if responder_a else None)
+    try:
+        correo.send()
+    except Exception as e:  # sin conexión, credenciales malas, etc.: se registra el error y se informa
+        mensaje.estado = Mensaje.Estado.ERROR
+        mensaje.error = f"{type(e).__name__}: {e}"[:1000]
+    else:
+        mensaje.estado = Mensaje.Estado.ENVIADO
+        mensaje.error = ""
+    mensaje.save()
+    return mensaje.estado == Mensaje.Estado.ENVIADO
+
+
 def enviar(*, contacto, asunto, cuerpo, propiedad=None, oportunidad=None, plantilla=None):
     """Envía el correo, lo guarda en «Correos enviados» y, si sale bien, lo deja en el historial
     del contacto (y de la propiedad u oportunidad). Devuelve el Mensaje.
@@ -32,19 +48,10 @@ def enviar(*, contacto, asunto, cuerpo, propiedad=None, oportunidad=None, planti
         raise ValidationError(f"Se alcanzó el límite diario de {settings.CORREO_LIMITE_DIARIO} correos de Gmail. "
                               "Inténtelo mañana.")
     asunto = " ".join(asunto.split())  # el asunto va en una sola línea
-    correo = EmailMessage(subject=asunto, body=cuerpo, from_email=settings.DEFAULT_FROM_EMAIL, to=[contacto.email],
-                          reply_to=[settings.CORREO_RESPONDER_A] if settings.CORREO_RESPONDER_A else None)
     mensaje = Mensaje(contacto=contacto, propiedad=propiedad, oportunidad=oportunidad, plantilla=plantilla,
                       para=contacto.email, asunto=asunto, cuerpo=cuerpo)
-    try:
-        correo.send()
-    except Exception as e:  # sin conexión, credenciales malas, etc.: se registra el error y se informa
-        mensaje.estado = Mensaje.Estado.ERROR
-        mensaje.error = f"{type(e).__name__}: {e}"[:1000]
-        mensaje.save()
+    if not entregar(mensaje, responder_a=settings.CORREO_RESPONDER_A):
         return mensaje
-    mensaje.estado = Mensaje.Estado.ENVIADO
-    mensaje.save()
     Actividad.objects.create(tipo=Actividad.Tipo.CORREO, estado=Actividad.Estado.REALIZADA,
                              descripcion=f"Correo enviado a {contacto.email}: «{asunto}»\n\n{cuerpo}",
                              contacto=contacto, propiedad=propiedad, oportunidad=oportunidad)

@@ -122,6 +122,7 @@ EMAIL_HOST_USER = GMAIL_USUARIO
 DEFAULT_FROM_EMAIL = f"MMCONTAPROP SPA <{GMAIL_USUARIO}>" if GMAIL_USUARIO else "webmaster@localhost"
 CORREO_RESPONDER_A = GMAIL_USUARIO
 CORREO_LIMITE_DIARIO = 500
+EMAIL_TIMEOUT = 10  # segundos: si Gmail no responde, el formulario del portal no queda esperando
 
 # --- Datos de la empresa que se muestran en el portal ---
 EMPRESA = {
@@ -130,6 +131,8 @@ EMPRESA = {
     "telefono": os.getenv("EMPRESA_TELEFONO", ""),
     "email": os.getenv("EMPRESA_EMAIL", ""),
 }
+# Correo que recibe los avisos automáticos del portal. Si no se define, se usa el de la empresa.
+CORREO_AVISOS = os.getenv("CORREO_AVISOS", "").strip() or EMPRESA["email"]
 # Para el enlace de WhatsApp (wa.me) el número va solo con dígitos: «+56 9 1234 5678» -> «56912345678».
 EMPRESA["whatsapp"] = "".join(c for c in EMPRESA["telefono"] if c.isdigit())
 # Enlace que abre Gmail en la web con un correo nuevo dirigido a la empresa.

@@ -49,7 +49,7 @@ COMUNAS = {
         "Algarrobo", "Cabildo", "Calle Larga", "Cartagena", "Casablanca", "Catemu", "Concón", "El Quisco",
         "El Tabo", "Hijuelas", "Isla de Pascua", "Juan Fernández", "La Calera", "La Cruz", "La Ligua",
         "Limache", "Llaillay", "Los Andes", "Nogales", "Olmué", "Panquehue", "Papudo", "Petorca",
-        "Puchuncaví", "Putaendo", "Quillota", "Quilpué", "Quintero", "Riconada", "San Antonio",
+        "Puchuncaví", "Putaendo", "Quillota", "Quilpué", "Quintero", "Rinconada", "San Antonio",
         "San Esteban", "San Felipe", "Santa María", "Santo Domingo", "Valparaíso", "Villa Alemana",
         "Viña del Mar", "Zapallar",
     ],
@@ -65,7 +65,7 @@ COMUNAS = {
     ],
     "06": [
         "Chépica", "Chimbarongo", "Codegua", "Coinco", "Coltauco", "Doñihue", "Graneros", "La Estrella",
-        "Las Cabras", "Litueche", "Lolol", "Machalí", "Malloa", "Marichihue", "Mostazal", "Nancagua",
+        "Las Cabras", "Litueche", "Lolol", "Machalí", "Malloa", "Marchihue", "Mostazal", "Nancagua",
         "Navidad", "Olivar", "Palmilla", "Paredones", "Peralillo", "Peumo", "Pichidegua", "Pichilemu",
         "Placilla", "Pumanque", "Quinta de Tilcoco", "Rancagua", "Rengo", "Requínoa", "San Fernando",
         "San Vicente", "Santa Cruz",
@@ -78,8 +78,8 @@ COMUNAS = {
     ],
     "16": [
         "Bulnes", "Chillán", "Chillán Viejo", "Cobquecura", "Coelemu", "Coihueco", "El Carmen", "Ninhue",
-        "Ñiquén", "Pemuco", "Pinto", "Portezuelo", "Quillón", "Quirihue", "Ránqui", "San Carlos",
-        "San Fabián", "San Ignacio", "San Nico", "Treguaco", "Yungay",
+        "Ñiquén", "Pemuco", "Pinto", "Portezuelo", "Quillón", "Quirihue", "Ránquil", "San Carlos",
+        "San Fabián", "San Ignacio", "San Nicolás", "Treguaco", "Yungay",
     ],
     "08": [
         "Alto Biobío", "Antuco", "Arauco", "Cabrero", "Cañete", "Chiguayante", "Concepción", "Contulmo",

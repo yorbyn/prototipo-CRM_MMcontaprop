@@ -165,6 +165,8 @@ La base de datos parte vacía. Antes de usar el CRM:
 
 5. **Opcional: correo real.** Completa `GMAIL_USUARIO` y `GMAIL_CONTRASENA_APLICACION` en `.env` con una **contraseña de aplicación** de Google (requiere verificación en 2 pasos) y **reinicia el servidor**. Sin ellas, los correos se muestran en la terminal donde corre `runserver`.
 
+6. **Avisos automáticos.** Cuando llega una captación o una consulta desde el portal, el CRM avisa por correo a `CORREO_AVISOS` (en `.env`; si está vacío, a `EMPRESA_EMAIL`). Su texto se edita en **Correos → Plantillas → Avisos automáticos** y los que fallan se reenvían desde **Correos**.
+
 ## Flujo de trabajo en GitHub
 
 ### Ramas

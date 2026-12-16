@@ -13,7 +13,9 @@ from django.urls import reverse
 from core.models import Auditado
 from core.templatetags.formato import precio
 
-# Variables disponibles en las plantillas y qué significan.
+from .textos_avisos import AVISOS
+
+# Variables disponibles en las plantillas para escribir a un contacto y qué significan.
 VARIABLES = {
     "nombre": "Nombre del contacto",
     "propiedad": "Título de la propiedad",
@@ -27,17 +29,18 @@ VARIABLES = {
 PATRON = re.compile(r"\{(\w+)\}")
 
 
-def variables_desconocidas(texto):
-    return sorted({v for v in PATRON.findall(texto or "") if v not in VARIABLES})
+def variables_desconocidas(texto, variables=VARIABLES):
+    return sorted({v for v in PATRON.findall(texto or "") if v not in variables})
 
 
 def reemplazar(texto, valores):
-    """Sustituye {variable} por su valor. Solo usa las variables de la lista cerrada;
-    nunca datos privados como la dirección exacta o el RUT."""
+    """Sustituye {variable} por su valor. Si la variable no está en valores, la deja como está."""
     return PATRON.sub(lambda m: str(valores.get(m.group(1), m.group(0))), texto or "")
 
 
 class PlantillaCorreo(Auditado):
+    """Texto que se reutiliza en los correos. Las que tienen una clave de AVISOS son las
+    automáticas: las usa el sistema y no se ofrecen al escribirle a un contacto."""
     nombre = models.CharField(max_length=80)
     clave = models.SlugField(max_length=40, unique=True,
                              help_text="Identificador interno, sin espacios. Ej.: envio-ficha")
@@ -53,24 +56,47 @@ class PlantillaCorreo(Auditado):
         return self.nombre
 
     def clean(self):
-        desconocidas = variables_desconocidas(f"{self.asunto} {self.cuerpo}")
+        desconocidas = variables_desconocidas(f"{self.asunto} {self.cuerpo}", self.variables)
         if desconocidas:
             raise ValidationError("Variables no reconocidas: " + ", ".join("{" + v + "}" for v in desconocidas)
                                   + ". Use solo las de la lista.")
 
+    @property
+    def variables(self):
+        """Las variables que puede usar esta plantilla: las de su aviso o las de los correos a contactos."""
+        return AVISOS[self.clave]["variables"] if self.clave in AVISOS else VARIABLES
+
+    @classmethod
+    def para_contactos(cls):
+        """Las plantillas para escribirle a un contacto (todas menos las automáticas)."""
+        return cls.objects.exclude(clave__in=AVISOS)
+
+    @classmethod
+    def de_aviso(cls, clave):
+        """La plantilla automática guardada o, si nadie la ha editado, una con el texto original."""
+        aviso = AVISOS[clave]
+        return cls.objects.filter(clave=clave).first() or cls(
+            clave=clave, nombre=aviso["nombre"], asunto=aviso["asunto"], cuerpo=aviso["cuerpo"])
+
 
 class Mensaje(Auditado):
-    """Cada correo enviado (o que falló) desde el CRM."""
+    """Cada correo enviado (o que falló) desde el CRM: los escritos a un contacto y los avisos
+    automáticos a la corredora (es_aviso=True) cuando llega algo desde el portal."""
 
     class Estado(models.TextChoices):
         ENVIADO = "enviado", "Enviado"
         ERROR = "error", "Error al enviar"
 
-    contacto = models.ForeignKey("contactos.Contacto", on_delete=models.PROTECT, related_name="mensajes")
+    # El aviso de una captación no tiene contacto: la ficha se crea recién al aceptar la solicitud.
+    contacto = models.ForeignKey("contactos.Contacto", on_delete=models.PROTECT, null=True, blank=True,
+                                 related_name="mensajes")
     propiedad = models.ForeignKey("propiedades.Propiedad", on_delete=models.SET_NULL, null=True, blank=True,
                                   related_name="mensajes")
     oportunidad = models.ForeignKey("comercial.Oportunidad", on_delete=models.SET_NULL, null=True, blank=True,
                                     related_name="mensajes")
+    solicitud = models.ForeignKey("captacion.SolicitudCaptacion", on_delete=models.SET_NULL, null=True, blank=True,
+                                  related_name="mensajes")
+    es_aviso = models.BooleanField("aviso automático", default=False)
     plantilla = models.ForeignKey(PlantillaCorreo, on_delete=models.SET_NULL, null=True, blank=True)
     para = models.EmailField()
     asunto = models.CharField(max_length=150)
