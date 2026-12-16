@@ -43,8 +43,10 @@
       </div></div>
 
       <div class="tarjeta mb-3"><div class="tarjeta-titulo">Ubicación</div><div class="tarjeta-cuerpo">
-        {{ form.zona|as_crispy_field }}
-        {{ form.comuna|as_crispy_field }}
+        <div class="row">
+          <div class="col-md-6">{{ form.region|as_crispy_field }}</div>
+          <div class="col-md-6">{{ form.comuna|as_crispy_field }}</div>
+        </div>
         {{ form.sector_publico|as_crispy_field }}
         <div class="dato-privado">
           <div class="small fw-semibold mb-2"><i class="bi bi-shield-lock"></i> Dato privado</div>

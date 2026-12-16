@@ -1,12 +1,11 @@
-import os
-
 from django.contrib import messages
-from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.views.decorators.http import require_POST
 
 from comercial.models import Operacion
 from contactos.models import Contacto
+from core.archivos import entregar_archivo
+from core.forms import errores_como_mensajes
 from core.permisos import crm_requerido
 from propiedades.models import Propiedad
 
@@ -30,22 +29,16 @@ def subir(request, destino, pk):
         form.save()
         messages.success(request, "Documento adjuntado.")
     else:
-        for errores in form.errors.values():
-            for error in errores:
-                messages.error(request, error)
+        errores_como_mensajes(request, form)
     return redirect(objeto.get_absolute_url() + "#documentos")
 
 
 @crm_requerido
 def descargar(request, pk):
     """Los documentos están fuera de media/ y no tienen URL pública: solo se descargan
-    desde aquí, con sesión del CRM. FileResponse envía el archivo al navegador."""
+    desde aquí, con sesión del CRM."""
     documento = get_object_or_404(Documento, pk=pk)
-    archivo = documento.archivo
-    if not archivo.storage.exists(archivo.name):
-        raise Http404("El archivo no existe.")
-    extension = os.path.splitext(archivo.name)[1]
-    return FileResponse(archivo.open("rb"), as_attachment=True, filename=f"{documento.nombre}{extension}")
+    return entregar_archivo(documento.archivo, documento.nombre)
 
 
 @crm_requerido

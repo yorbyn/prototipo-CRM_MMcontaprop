@@ -20,7 +20,7 @@
       <div class="tarjeta-cuerpo">
         <dl class="row mb-0">
           <dt class="col-sm-4 text-secondary fw-normal">Operación</dt><dd class="col-sm-8">{{ solicitud.get_operacion_display }}{% if solicitud.modalidad_arriendo %} ({{ solicitud.get_modalidad_arriendo_display|lower }}){% endif %}</dd>
-          <dt class="col-sm-4 text-secondary fw-normal">Ubicación</dt><dd class="col-sm-8">{{ solicitud.comuna }} · zona {{ solicitud.get_zona_display|lower }}</dd>
+          <dt class="col-sm-4 text-secondary fw-normal">Ubicación</dt><dd class="col-sm-8">{{ solicitud.comuna }}{% if solicitud.region %} · Región de {{ solicitud.region }}{% endif %}</dd>
           <dt class="col-sm-4 text-secondary fw-normal">Dirección</dt><dd class="col-sm-8"><span class="dato-privado d-inline-block py-1">{{ solicitud.direccion }}</span></dd>
           <dt class="col-sm-4 text-secondary fw-normal">Dormitorios / baños</dt><dd class="col-sm-8">{{ solicitud.dormitorios|default:"—" }} / {{ solicitud.banos|default:"—" }}</dd>
           <dt class="col-sm-4 text-secondary fw-normal">Superficie</dt><dd class="col-sm-8">{% if solicitud.superficie_util %}{{ solicitud.superficie_util|floatformat:"-2" }} m² útil{% endif %}{% if solicitud.superficie_util and solicitud.superficie_total %} · {% endif %}{% if solicitud.superficie_total %}{{ solicitud.superficie_total|floatformat:"-2" }} m² total{% endif %}{% if not solicitud.superficie_util and not solicitud.superficie_total %}—{% endif %}</dd>

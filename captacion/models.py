@@ -32,7 +32,7 @@ from core.validators import (
     normalizar_rut,
     validar_rut,
 )
-from propiedades.models import FotoPropiedad, Propiedad, TipoPropiedad
+from propiedades.models import FotoPropiedad, Propiedad, Region, TipoPropiedad, asignar_comuna
 
 
 class SolicitudCaptacion(Auditado):
@@ -61,8 +61,9 @@ class SolicitudCaptacion(Auditado):
     operacion = models.CharField("operación", max_length=10, choices=Propiedad.Operacion.choices)
     modalidad_arriendo = models.CharField("modalidad de arriendo", max_length=12, blank=True,
                                           choices=Propiedad.ModalidadArriendo.choices)
-    zona = models.CharField(max_length=10, choices=Propiedad.Zona.choices)
     comuna = models.CharField(max_length=80)
+    region = models.ForeignKey(Region, on_delete=models.PROTECT, null=True, blank=True, editable=False,
+                               related_name="solicitudes", verbose_name="región")
     direccion = models.CharField("dirección del inmueble", max_length=200,
                                  help_text="Es privada: nunca se publica en el portal.")
     dormitorios = models.PositiveSmallIntegerField(null=True, blank=True,
@@ -96,15 +97,19 @@ class SolicitudCaptacion(Auditado):
     def get_absolute_url(self):
         return reverse("captacion:detalle", args=[self.pk])
 
+    def save(self, *args, **kwargs):
+        asignar_comuna(self, obligatoria=False)
+        super().save(*args, **kwargs)
+
     @property
     def pendiente(self):
         return self.estado == self.Estado.PENDIENTE
 
     def clean(self):
-        # Se guardan siempre igual: RUT «12345678-K», correo en minúsculas y comuna sin espacios dobles.
+        # Se guardan siempre igual: RUT «12345678-K», correo en minúsculas y la comuna con su nombre oficial.
         self.rut = normalizar_rut(self.rut)
         self.email = (self.email or "").strip().lower()
-        self.comuna = " ".join((self.comuna or "").split())
+        asignar_comuna(self)
         if not (self.email or self.telefono):
             raise ValidationError("Indique al menos un correo o un teléfono de contacto.")
         if self.operacion == Propiedad.Operacion.VENTA:
@@ -179,7 +184,7 @@ class SolicitudCaptacion(Auditado):
                 precio=self.precio_esperado, moneda=self.moneda,
                 dormitorios=self.dormitorios, banos=self.banos,
                 superficie_util=self.superficie_util, superficie_total=self.superficie_total,
-                zona=self.zona, comuna=self.comuna, direccion_exacta=self.direccion,
+                comuna=self.comuna, direccion_exacta=self.direccion,
                 propietario=contacto, estado=Propiedad.Estado.BORRADOR,
                 # La descripción comercial la redacta la administradora: los comentarios
                 # del propietario pueden traer datos privados.

@@ -68,7 +68,7 @@
             <div>
               <div class="fw-semibold">{{ pr.tipo|default:"Cualquier tipo" }} en {{ pr.get_operacion_display|lower }}</div>
               <div class="small text-secondary">
-                {% if pr.zona %}Zona {{ pr.get_zona_display|lower }}{% else %}Cualquier zona{% endif %}
+                {% if pr.region %}Región de {{ pr.region }}{% else %}Cualquier región{% endif %}
                 {% if pr.dormitorios_min %} · {{ pr.dormitorios_min }}+ dormitorio{{ pr.dormitorios_min|pluralize }}{% endif %}
                 {% if pr.tiene_precio %} · {% if pr.precio_min is not None and pr.precio_max is not None %}{{ pr.precio_min|precio:pr.moneda }} a {{ pr.precio_max|precio:pr.moneda }}{% elif pr.precio_min is not None %}desde {{ pr.precio_min|precio:pr.moneda }}{% else %}hasta {{ pr.precio_max|precio:pr.moneda }}{% endif %}{% endif %}
               </div>
@@ -79,7 +79,7 @@
                 <button class="btn btn-sm btn-light" title="Eliminar"><i class="bi bi-trash"></i></button></form>
             </div>
           </div>
-        {% empty %}<p class="text-secondary small mb-0">Aún no se registra qué busca. Agregue una o más preferencias (operación, tipo, zona, precio, dormitorios).</p>{% endfor %}
+        {% empty %}<p class="text-secondary small mb-0">Aún no se registra qué busca. Agregue una o más preferencias (operación, tipo, región, precio, dormitorios).</p>{% endfor %}
         {% if contacto.es_interesado %}
         <div class="collapse mt-3" id="nueva-preferencia">
           <form method="post" action="{% url 'contactos:preferencia_crear' contacto.pk %}" class="p-3 rounded-3 bg-morado-claro">

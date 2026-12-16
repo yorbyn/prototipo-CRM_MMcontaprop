@@ -1,6 +1,7 @@
 from django import forms
 
 from contactos.models import Contacto
+from core.forms import textos_vacios
 
 from .models import PlantillaCorreo
 
@@ -20,6 +21,7 @@ class RedactarForm(forms.Form):
 
     def __init__(self, *args, contacto_fijo=None, **kwargs):
         super().__init__(*args, **kwargs)
+        textos_vacios(self, contacto="Elige el destinatario")
         # Si se escribe desde una ficha, el destinatario ya está decidido y no se pregunta.
         if contacto_fijo is not None:
             del self.fields["contacto"]

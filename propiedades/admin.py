@@ -2,11 +2,12 @@ from django.contrib import admin
 from django.urls import reverse
 from django.utils.html import format_html
 
-from .models import ComprobantePago, FotoPropiedad, Propiedad, TipoPropiedad
+from .models import ComprobantePago, Comuna, FotoPropiedad, Propiedad, Region, TipoPropiedad, ValorUF
 
 admin.site.register(TipoPropiedad)
 admin.site.register(Propiedad)
 admin.site.register(FotoPropiedad)
+admin.site.register(ValorUF)
 
 
 @admin.register(ComprobantePago)
@@ -24,3 +25,15 @@ class ComprobantePagoAdmin(admin.ModelAdmin):
 
     def has_add_permission(self, request):
         return False
+
+
+@admin.register(Region)
+class RegionAdmin(admin.ModelAdmin):
+    list_display = ["nombre", "codigo", "orden"]
+
+
+@admin.register(Comuna)
+class ComunaAdmin(admin.ModelAdmin):
+    list_display = ["nombre", "region"]
+    list_filter = ["region"]
+    search_fields = ["nombre"]
