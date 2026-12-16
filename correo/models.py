@@ -60,17 +60,23 @@ class PlantillaCorreo(Auditado):
 
 
 class Mensaje(Auditado):
-    """Cada correo enviado (o que falló) desde el CRM."""
+    """Cada correo enviado (o que falló) desde el CRM: los escritos a un contacto y los avisos
+    automáticos a la corredora (es_aviso=True) cuando llega algo desde el portal."""
 
     class Estado(models.TextChoices):
         ENVIADO = "enviado", "Enviado"
         ERROR = "error", "Error al enviar"
 
-    contacto = models.ForeignKey("contactos.Contacto", on_delete=models.PROTECT, related_name="mensajes")
+    # El aviso de una captación no tiene contacto: la ficha se crea recién al aceptar la solicitud.
+    contacto = models.ForeignKey("contactos.Contacto", on_delete=models.PROTECT, null=True, blank=True,
+                                 related_name="mensajes")
     propiedad = models.ForeignKey("propiedades.Propiedad", on_delete=models.SET_NULL, null=True, blank=True,
                                   related_name="mensajes")
     oportunidad = models.ForeignKey("comercial.Oportunidad", on_delete=models.SET_NULL, null=True, blank=True,
                                     related_name="mensajes")
+    solicitud = models.ForeignKey("captacion.SolicitudCaptacion", on_delete=models.SET_NULL, null=True, blank=True,
+                                  related_name="mensajes")
+    es_aviso = models.BooleanField("aviso automático", default=False)
     plantilla = models.ForeignKey(PlantillaCorreo, on_delete=models.SET_NULL, null=True, blank=True)
     para = models.EmailField()
     asunto = models.CharField(max_length=150)

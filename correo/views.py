@@ -75,7 +75,8 @@ def redactar(request):
 
 @crm_requerido
 def enviados(request):
-    pagina = Paginator(Mensaje.objects.select_related("contacto", "propiedad"), 30).get_page(request.GET.get("page"))
+    pagina = Paginator(Mensaje.objects.select_related("contacto", "propiedad", "solicitud", "oportunidad"),
+                       30).get_page(request.GET.get("page"))
     return render(request, "correo/mensaje_lista.html", {
         "pagina": pagina, "hoy": enviados_hoy(), "en_consola": correo_en_consola(),
     })

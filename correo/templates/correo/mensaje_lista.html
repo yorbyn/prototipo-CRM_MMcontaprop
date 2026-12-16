@@ -15,8 +15,10 @@
   {% for m in pagina %}
     <tr>
       <td class="small text-nowrap">{{ m.creado|date:"d-m-Y H:i" }}</td>
-      <td><a href="{{ m.contacto.get_absolute_url }}">{{ m.contacto }}</a><div class="small text-secondary">{{ m.para }}</div></td>
+      <td>{% if m.es_aviso %}<span class="badge bg-morado">Aviso automático</span>{% elif m.contacto %}<a href="{{ m.contacto.get_absolute_url }}">{{ m.contacto }}</a>{% endif %}<div class="small text-secondary">{{ m.para }}</div></td>
       <td class="small">{{ m.asunto }}{% if m.propiedad %} <span class="text-secondary">· {{ m.propiedad.codigo }}</span>{% endif %}
+        {% if m.es_aviso and m.solicitud %}<div><a href="{{ m.solicitud.get_absolute_url }}">Ver solicitud #{{ m.solicitud.pk }}</a></div>
+        {% elif m.es_aviso and m.oportunidad %}<div><a href="{{ m.oportunidad.get_absolute_url }}">Ver oportunidad #{{ m.oportunidad.pk }}</a></div>{% endif %}
         {% if m.error %}<div class="text-danger small">{{ m.error|truncatechars:160 }}</div>{% endif %}</td>
       <td class="text-end"><span class="estado {% if m.estado == 'enviado' %}estado-realizada{% else %}estado-vencida{% endif %}">{{ m.get_estado_display }}</span></td>
     </tr>
