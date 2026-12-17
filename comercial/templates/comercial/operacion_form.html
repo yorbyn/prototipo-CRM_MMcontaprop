@@ -1,6 +1,6 @@
 {% extends "core/base_crm.html" %}
 {% load crispy_forms_tags %}
-{% load formato %}
+{% load formato l10n %}
 {% block titulo_crm %}{{ titulo }}{% endblock %}
 {% block contenido %}
 <div class="crm-encabezado">
@@ -13,8 +13,7 @@
 </div>
 {% if not operacion %}
 <div class="alert alert-info small" style="max-width:820px">Al guardar, la oportunidad queda <strong>ganada</strong> y la propiedad pasa sola a <strong>{% if op.propiedad.operacion == "venta" %}vendida{% else %}arrendada{% endif %}</strong>, por lo que se retira del portal.{% if op.propiedad.operacion == "arriendo" %} {{ op.contacto }} queda como arrendatario actual.{% endif %}
-  {% if aceptada %}<br>Precio tomado de la oferta aceptada del {{ aceptada.fecha|date:"d-m-Y" }}.{% endif %}
-  {% if encargo %}<br>Comisión sugerida según el encargo vigente ({{ encargo.comision_texto }} %); puede ajustarla.{% else %}<br>No hay encargo vigente: ingrese la comisión pactada.{% endif %}</div>
+  {% if aceptada %}<br>Precio tomado de la oferta aceptada del {{ aceptada.fecha|date:"d-m-Y" }}.{% endif %}</div>
 {% endif %}
 <form method="post" class="validar" novalidate style="max-width:820px">
   {% csrf_token %}
@@ -22,8 +21,11 @@
   <div class="tarjeta mb-3"><div class="tarjeta-titulo">Montos</div><div class="tarjeta-cuerpo"><div class="row">
     <div class="col-md-8">{{ form.precio_final|as_crispy_field }}</div>
     <div class="col-md-4">{{ form.moneda|as_crispy_field }}</div>
-    <div class="col-md-8">{{ form.comision_monto|as_crispy_field }}</div>
-    <div class="col-md-4">{{ form.comision_moneda|as_crispy_field }}</div>
+    <div class="col-12">
+      <div class="small text-secondary">Comisión{% if encargo %} ({{ encargo.comision_texto }} % del encargo){% endif %}</div>
+      <div class="fs-5 fw-bold" id="comision"{% if encargo %} data-pct="{{ encargo.comision_pct|unlocalize }}"{% endif %}>{% if operacion %}{{ operacion.comision_monto|precio:operacion.comision_moneda }}{% else %}—{% endif %}</div>
+      <div class="form-text">{% if encargo %}Se calcula sola con el precio final y no se puede modificar.{% else %}Operación antigua sin encargo: se conserva la comisión registrada.{% endif %}</div>
+    </div>
   </div></div></div>
   <div class="tarjeta mb-3"><div class="tarjeta-titulo">Fechas</div><div class="tarjeta-cuerpo"><div class="row">
     {% if form.fecha_promesa %}<div class="col-md-6">{{ form.fecha_promesa|as_crispy_field }}</div>
@@ -36,4 +38,23 @@
   </div></div></div>
   <button class="btn btn-primary px-4"><i class="bi bi-trophy"></i> {% if operacion %}Guardar cambios{% else %}Registrar cierre{% endif %}</button>
 </form>
+<script>
+  // Solo muestra el monto mientras se escribe el precio; el que se guarda lo calcula el servidor
+  (function () {
+    const texto = document.getElementById("comision");
+    const monto = document.getElementById("{{ form.precio_final.id_for_label }}");
+    const moneda = document.getElementById("{{ form.moneda.id_for_label }}");
+    if (!texto.dataset.pct) return;
+    function mostrar() {
+      const comision = Number(monto.value) * Number(texto.dataset.pct) / 100;
+      const esUF = moneda.value === "UF";
+      texto.textContent = !(comision > 0) ? "—" : (esUF ? "UF " : "$ ") + comision.toLocaleString("es-CL", {
+        minimumFractionDigits: esUF && comision % 1 ? 2 : 0, maximumFractionDigits: esUF ? 2 : 0, useGrouping: "always",
+      });
+    }
+    monto.addEventListener("input", mostrar);
+    moneda.addEventListener("change", mostrar);
+    {% if not operacion %}mostrar();{% endif %}
+  })();
+</script>
 {% endblock %}

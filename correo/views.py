@@ -14,8 +14,9 @@ from propiedades.models import Propiedad
 from .avisos import reenviar
 from .envio import correo_en_consola, enviados_hoy, enviar
 from .forms import PlantillaAvisoForm, PlantillaForm, RedactarForm
-from .models import VARIABLES, Mensaje, PlantillaCorreo, reemplazar, valores_para
+from .models import VARIABLES, Mensaje, PlantillaCorreo, reemplazar, valores_para, variables_sin_dato
 from .textos_avisos import AVISOS
+from .variables import EJEMPLOS, panel_de_correo, panel_de_plantilla
 
 
 def _contexto_envio(datos):
@@ -31,6 +32,15 @@ def _contexto_envio(datos):
     return obtener(Contacto, "contacto"), obtener(Propiedad, "propiedad"), None
 
 
+def _revisar_variables(form, valores):
+    """Marca error en el campo que tenga variables mal escritas o sin dato. Así no le llegan al cliente."""
+    for campo in ("asunto", "cuerpo"):
+        faltan = variables_sin_dato(form.cleaned_data[campo], valores)
+        if faltan:
+            form.add_error(campo, "Sin dato o mal escritas: " + ", ".join("{" + v + "}" for v in faltan)
+                           + ". Corríjalas o bórrelas para enviar el correo.")
+
+
 @crm_requerido
 def redactar(request):
     datos = request.POST if request.method == "POST" else request.GET
@@ -42,6 +52,8 @@ def redactar(request):
         if form.is_valid():
             destinatario = contacto or form.cleaned_data["contacto"]
             valores = valores_para(destinatario, propiedad, request)
+            _revisar_variables(form, valores)
+        if form.is_valid():
             try:
                 mensaje = enviar(contacto=destinatario, propiedad=propiedad, oportunidad=oportunidad,
                                  plantilla=plantilla,
@@ -64,16 +76,18 @@ def redactar(request):
                 messages.error(request, "No se pudo enviar el correo. Revise la configuración de Gmail "
                                         "y la conexión. El detalle quedó en «Correos enviados».")
     else:
-        # Al elegir una plantilla, el asunto y el cuerpo se llenan con sus variables ya reemplazadas.
+        # Al elegir una plantilla, el asunto y el cuerpo se llenan con los datos que ya se conocen.
         inicial = {}
         if plantilla is not None:
-            valores = valores_para(contacto, propiedad, request) if contacto else {}
+            valores = valores_para(contacto, propiedad, request)
             inicial = {"asunto": reemplazar(plantilla.asunto, valores), "cuerpo": reemplazar(plantilla.cuerpo, valores)}
         form = RedactarForm(initial=inicial, contacto_fijo=contacto)
 
+    valores = valores_para(contacto, propiedad, request)
     return render(request, "correo/redactar.html", {
         "form": form, "contacto": contacto, "propiedad": propiedad, "oportunidad": oportunidad,
-        "plantilla": plantilla, "plantillas": PlantillaCorreo.para_contactos(), "variables": VARIABLES,
+        "plantilla": plantilla, "plantillas": PlantillaCorreo.para_contactos(),
+        "valores": valores, "panel": panel_de_correo(VARIABLES, valores, con_contacto=contacto is not None),
         "volver": datos.get("volver", ""), "en_consola": correo_en_consola(),
     })
 
@@ -103,9 +117,14 @@ def reenviar_aviso(request, pk):
 @crm_requerido
 def plantillas(request):
     return render(request, "correo/plantilla_lista.html", {
-        "plantillas": PlantillaCorreo.para_contactos(), "variables": VARIABLES,
+        "plantillas": PlantillaCorreo.para_contactos(),
         "avisos": [PlantillaCorreo.de_aviso(clave) for clave in AVISOS],
     })
+
+
+def _ejemplos(variables):
+    """Datos inventados para la vista previa, solo de las variables que admite la plantilla."""
+    return {variable: EJEMPLOS[variable] for variable in variables}
 
 
 @crm_requerido
@@ -117,7 +136,9 @@ def plantilla_editar(request, pk=None):
         form.save()
         messages.success(request, "Plantilla guardada.")
         return redirect("correo:plantillas")
-    return render(request, "correo/plantilla_form.html", {"form": form, "plantilla": plantilla, "variables": VARIABLES})
+    return render(request, "correo/plantilla_form.html", {
+        "form": form, "plantilla": plantilla, "panel": panel_de_plantilla(VARIABLES), "valores": _ejemplos(VARIABLES),
+    })
 
 
 @crm_requerido
@@ -132,5 +153,6 @@ def plantilla_aviso(request, clave):
         messages.success(request, "Plantilla del aviso guardada.")
         return redirect("correo:plantillas")
     return render(request, "correo/plantilla_form.html", {
-        "form": form, "plantilla": plantilla, "variables": plantilla.variables, "es_aviso": True,
+        "form": form, "plantilla": plantilla, "panel": panel_de_plantilla(plantilla.variables),
+        "valores": _ejemplos(plantilla.variables), "es_aviso": True,
     })

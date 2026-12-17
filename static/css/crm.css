@@ -127,3 +127,19 @@ body.login { background: var(--mm-negro); min-height: 100vh; display: flex; alig
 .fila-inicio { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .55rem 0; border-bottom: 1px solid var(--mm-borde); }
 .fila-inicio:first-child { padding-top: 0; }
 .fila-inicio:last-child { border-bottom: 0; padding-bottom: 0; }
+
+/* Correos: botones de variables y vista previa (código en static/js/correo.js) */
+.panel-variables .grupo { font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--mm-gris); margin: 1rem 0 .4rem; }
+.panel-variables .variable { display: flex; align-items: center; justify-content: space-between; gap: .75rem; width: 100%; text-align: left;
+  padding: .45rem .75rem; margin-bottom: .35rem; background: #fff; border: 1px solid var(--mm-borde); border-radius: .6rem; }
+.panel-variables .variable:hover:enabled, .panel-variables .variable:focus-visible { border-color: var(--mm-morado); background: var(--mm-morado-claro); }
+.panel-variables .variable:disabled { background: #faf9fb; opacity: .6; }
+.panel-variables .variable .bi { color: var(--mm-morado); }
+.panel-variables .texto { min-width: 0; }
+.panel-variables .nombre { display: block; font-size: .78rem; color: var(--mm-gris); }
+.panel-variables .detalle { display: block; font-size: .88rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vista-previa .asunto { font-weight: 600; font-size: 1.05rem; padding-bottom: .75rem; margin-bottom: .75rem; border-bottom: 1px solid var(--mm-borde); }
+.vista-previa .cuerpo { white-space: pre-wrap; }
+.vista-previa .asunto, .vista-previa .cuerpo { overflow-wrap: anywhere; }
+.vista-previa .dato { background: var(--mm-morado-claro); border-radius: .3rem; padding: 0 .2rem; }
+.vista-previa .dato.falta { background: #fde8e8; color: #b42318; font-weight: 600; }

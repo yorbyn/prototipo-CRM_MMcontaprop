@@ -38,6 +38,11 @@ def reemplazar(texto, valores):
     return PATRON.sub(lambda m: str(valores.get(m.group(1), m.group(0))), texto or "")
 
 
+def variables_sin_dato(texto, valores):
+    """Las variables del texto que no se pueden reemplazar: mal escritas o sin un valor."""
+    return sorted({v for v in PATRON.findall(texto or "") if v not in valores})
+
+
 class PlantillaCorreo(Auditado):
     """Texto que se reutiliza en los correos. Las que tienen una clave de AVISOS son las
     automáticas: las usa el sistema y no se ofrecen al escribirle a un contacto."""
@@ -114,13 +119,14 @@ class Mensaje(Auditado):
 
 
 def valores_para(contacto, propiedad=None, request=None):
-    """Valores de las variables. De la propiedad solo se usan datos PÚBLICOS."""
+    """Valores de las variables que tienen dato (las demás no vienen). contacto puede ser None si aún no
+    se elige. De la propiedad solo se usan datos PÚBLICOS."""
     empresa = settings.EMPRESA
-    v = {"nombre": contacto.nombre, "empresa": empresa["nombre"], "telefono_empresa": empresa["telefono"],
-         "propiedad": "", "codigo": "", "precio": "", "comuna": "", "enlace": ""}
+    v = {"nombre": contacto.nombre if contacto else "", "empresa": empresa["nombre"],
+         "telefono_empresa": empresa["telefono"]}
     if propiedad is not None:
         v.update(propiedad=propiedad.titulo, codigo=propiedad.codigo or "", comuna=propiedad.comuna,
                  precio=precio(propiedad.precio, propiedad.moneda))
         if propiedad.publicada and request is not None:
             v["enlace"] = request.build_absolute_uri(reverse("portal:ficha", args=[propiedad.codigo]))
-    return v
+    return {variable: valor for variable, valor in v.items() if valor}

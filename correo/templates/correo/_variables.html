@@ -1,4 +1,17 @@
-<div class="small">
-  <div class="text-secondary mb-1">Variables disponibles (se reemplazan al enviar):</div>
-  {% for v, d in variables.items %}<div><code>{{ "{" }}{{ v }}{{ "}" }}</code> <span class="text-secondary">{{ d }}</span></div>{% endfor %}
+{# Botones que agregan un dato donde está el cursor (static/js/correo.js). Recibe panel. #}
+<div class="tarjeta panel-variables">
+  <div class="tarjeta-titulo">Agregar datos <span class="small fw-normal text-secondary">en: <strong id="campo-destino">Mensaje</strong></span></div>
+  <div class="tarjeta-cuerpo">
+    <p class="small text-secondary">Haz clic en el asunto o en el mensaje y luego en el dato que quieras agregar.</p>
+    {% for grupo in panel %}
+    <div class="grupo"><i class="bi {{ grupo.icono }}"></i> {{ grupo.titulo }}</div>
+    {% for b in grupo.botones %}
+    <button type="button" class="variable" data-insertar="{{ b.insertar }}" {% if not b.insertar %}disabled{% endif %}>
+      <span class="texto"><span class="nombre">{{ b.nombre }}</span><span class="detalle" title="{{ b.detalle }}">{{ b.detalle }}</span></span>
+      {% if b.insertar %}<i class="bi bi-plus-circle"></i>{% endif %}
+    </button>
+    {% endfor %}
+    {% endfor %}
+    {% if nota %}<div class="small text-secondary mt-3">{{ nota }}</div>{% endif %}
+  </div>
 </div>

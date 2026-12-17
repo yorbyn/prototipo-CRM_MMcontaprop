@@ -101,11 +101,12 @@ class RespuestaOfertaForm(forms.Form):
 
 
 class OperacionForm(forms.ModelForm):
-    """Cierre (o edición) de la operación. Muestra las fechas según sea venta o arriendo."""
+    """Cierre (o edición) de la operación. Muestra las fechas según sea venta o arriendo.
+    La comisión no se pide: la calcula Operacion.calcular_comision()."""
 
     class Meta:
         model = Operacion
-        fields = ["precio_final", "moneda", "comision_monto", "comision_moneda",
+        fields = ["precio_final", "moneda",
                   "fecha_promesa", "fecha_escritura", "fecha_firma_contrato",
                   "comision_pagada", "fecha_pago_comision"]
         widgets = {campo: forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")

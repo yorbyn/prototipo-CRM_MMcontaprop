@@ -213,10 +213,11 @@ class SolicitudCaptacion(Auditado):
 
 
 class EncargoQuerySet(models.QuerySet):
-    def vigentes(self):
-        """Encargos que cubren la fecha de hoy. Sin vencimiento = indefinido (sigue vigente)."""
-        hoy = timezone.localdate()
-        return self.filter(Q(fecha_vencimiento__gte=hoy) | Q(fecha_vencimiento__isnull=True), fecha_inicio__lte=hoy)
+    def vigentes(self, fecha=None):
+        """Encargos que cubren la fecha indicada (por defecto, hoy). Sin vencimiento = indefinido (sigue vigente)."""
+        fecha = fecha or timezone.localdate()
+        return self.filter(Q(fecha_vencimiento__gte=fecha) | Q(fecha_vencimiento__isnull=True),
+                           fecha_inicio__lte=fecha)
 
 
 class Encargo(Auditado):
