@@ -1,6 +1,6 @@
 {% extends "portal/base_portal.html" %}
 {% load crispy_forms_tags %}
-{% load formato %}
+{% load formato uf %}
 {% block titulo %}{{ p.titulo }} · {{ EMPRESA.nombre }}{% endblock %}
 {% block contenido %}
 {# Esta plantilla solo recibe el diccionario público "p" (ver portal/publico.py). #}
@@ -32,11 +32,11 @@
       <div class="mt-4">
         <span class="badge bg-morado mb-2">{{ p.operacion }}{% if p.modalidad_arriendo %} · {{ p.modalidad_arriendo|lower }}{% endif %}</span>
         <h1 class="h3">{{ p.titulo }}</h1>
-        <div class="text-secondary"><i class="bi bi-geo-alt"></i> {{ p.comuna }} · Zona {{ p.zona|lower }}{% if p.sector_publico %} · {{ p.sector_publico }}{% endif %}</div>
+        <div class="text-secondary"><i class="bi bi-geo-alt"></i> {{ p.comuna }}{% if p.region %} · Región de {{ p.region }}{% endif %}{% if p.sector_publico %} · {{ p.sector_publico }}{% endif %}</div>
       </div>
 
       <div class="ficha-rasgos my-4">
-        <div><div class="num">{{ p.tipo }}</div><div class="txt">Tipo</div></div>
+        <div><div class="num num-texto">{{ p.tipo }}</div><div class="txt">Tipo</div></div>
         {% if p.dormitorios %}<div><div class="num">{{ p.dormitorios }}</div><div class="txt">Dormitorios</div></div>{% endif %}
         {% if p.banos %}<div><div class="num">{{ p.banos }}</div><div class="txt">Baños</div></div>{% endif %}
         {% if p.estacionamientos %}<div><div class="num">{{ p.estacionamientos }}</div><div class="txt">Estacionamientos</div></div>{% endif %}
@@ -56,7 +56,7 @@
     <div class="col-lg-4">
       <div class="panel-consulta">
         <div class="small text-secondary">{{ p.operacion }}</div>
-        <div class="ficha-precio mb-3">{{ p.precio|precio:p.moneda }}</div>
+        <div class="ficha-precio mb-0">{{ p.precio|precio:p.moneda }}</div><div class="text-secondary mb-3">{{ p.precio|en_pesos:p.moneda }}</div>
         <div class="small text-secondary mb-3">Código {{ p.codigo }}</div>
         <h2 class="h6">¿Te interesa? Escríbenos</h2>
         <form method="post" class="validar" novalidate>

@@ -1,0 +1,11 @@
+{# Muestra cómo quedará el correo mientras se escribe (static/js/correo.js). Recibe valores y variables. #}
+<div class="tarjeta vista-previa mb-3" id="vista-previa" data-nombre-pendiente="{{ nombre_pendiente|default:'' }}">
+  <div class="tarjeta-titulo"><span><i class="bi bi-eye"></i> Vista previa</span>
+    <span class="small fw-normal text-secondary">{% if es_plantilla %}con datos de ejemplo{% else %}así lo recibirá{% endif %}</span></div>
+  <div class="tarjeta-cuerpo">
+    <div class="asunto" data-previa="asunto"></div>
+    <div class="cuerpo" data-previa="cuerpo"></div>
+    <div class="alert alert-warning small mt-3 mb-0 d-none" data-previa="aviso"></div>
+  </div>
+</div>
+{{ valores|json_script:"valores-correo" }}

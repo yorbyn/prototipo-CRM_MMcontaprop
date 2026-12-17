@@ -14,7 +14,7 @@
     <div class="row g-2 align-items-end">
       <div class="col-6 col-lg-2"><label class="form-label" for="{{ form.operacion.id_for_label }}">Operación</label>{{ form.operacion }}</div>
       <div class="col-6 col-lg-2"><label class="form-label" for="{{ form.tipo.id_for_label }}">Tipo</label>{{ form.tipo }}</div>
-      <div class="col-6 col-lg-2"><label class="form-label" for="{{ form.zona.id_for_label }}">Zona</label>{{ form.zona }}</div>
+      <div class="col-6 col-lg-2"><label class="form-label" for="{{ form.region.id_for_label }}">Región</label>{{ form.region }}</div>
       <div class="col-6 col-lg-2"><label class="form-label" for="{{ form.dormitorios.id_for_label }}">Dormitorios</label>{{ form.dormitorios }}</div>
       <div class="col-12 col-lg-3">
         <label class="form-label">Precio</label>
@@ -46,7 +46,7 @@
             <div class="p-3">
               <div class="precio">{{ p.precio|precio:p.moneda }}</div>
               <div class="fw-semibold mt-1">{{ p.titulo }}</div>
-              <div class="ubicacion"><i class="bi bi-geo-alt"></i> {{ p.comuna }} · Zona {{ p.zona|lower }}</div>
+              <div class="ubicacion"><i class="bi bi-geo-alt"></i> {{ p.comuna }}{% if p.region %} · {{ p.region }}{% endif %}</div>
               <div class="rasgos">
                 <span>{{ p.tipo }}</span>
                 {% if p.dormitorios %}<span><i class="bi bi-door-closed"></i> {{ p.dormitorios }}</span>{% endif %}

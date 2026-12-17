@@ -1,6 +1,10 @@
+from datetime import datetime, time, timedelta
+
 from django.contrib.auth import login, logout
 from django.contrib.auth.forms import AuthenticationForm
+from django.db.models import Count
 from django.shortcuts import redirect, render
+from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
@@ -34,4 +38,35 @@ def cerrar_sesion(request):
 
 @crm_requerido
 def dashboard(request):
-    return render(request, "core/dashboard.html")
+    """Inicio del CRM: lo que hay que atender hoy y un resumen de cada área."""
+    # Se importan aquí para que core no dependa de las demás apps al cargar.
+    from actividades.models import Actividad
+    from captacion.models import Encargo, SolicitudCaptacion
+    from comercial.models import Oportunidad
+    from propiedades.models import Propiedad
+
+    hoy = timezone.localdate()
+    fin_del_dia = timezone.make_aware(datetime.combine(hoy, time.max))
+    # Visitas y tareas pendientes hasta el final de hoy (incluye las vencidas).
+    agenda = (Actividad.objects.agenda().filter(fecha__lte=fin_del_dia)
+              .select_related("contacto", "propiedad").order_by("fecha"))
+    solicitudes = SolicitudCaptacion.objects.filter(estado=SolicitudCaptacion.Estado.PENDIENTE)
+    # Encargos de propiedades publicadas que vencen en los próximos 30 días.
+    por_vencer = (Encargo.objects.filter(propiedad__estado=Propiedad.Estado.DISPONIBLE,
+                                         fecha_vencimiento__gte=hoy,
+                                         fecha_vencimiento__lte=hoy + timedelta(days=30))
+                  .select_related("propiedad").order_by("fecha_vencimiento"))
+    abiertas = Oportunidad.objects.filter(etapa__in=Oportunidad.ABIERTAS)
+    por_etapa = {fila["etapa"]: fila["total"] for fila in abiertas.values("etapa").annotate(total=Count("id"))}
+
+    return render(request, "core/dashboard.html", {
+        "n_publicadas": Propiedad.objects.filter(estado=Propiedad.Estado.DISPONIBLE).count(),
+        "n_abiertas": abiertas.count(),
+        "n_solicitudes": solicitudes.count(),
+        "n_agenda": agenda.count(),
+        "agenda": agenda[:8],
+        "solicitudes": solicitudes.select_related("tipo").order_by("-id")[:5],
+        "por_vencer": por_vencer[:8],
+        "etapas": [(etiqueta, por_etapa.get(valor, 0), valor) for valor, etiqueta in Oportunidad.Etapa.choices
+                   if valor in Oportunidad.ABIERTAS],
+    })

@@ -3,17 +3,36 @@ from django.db.models import Q
 from django.utils.text import slugify
 
 from contactos.models import Contacto
+from core.forms import textos_vacios
 
-from .models import FotoPropiedad, Propiedad, TipoPropiedad
+from .models import ComprobantePago, FotoPropiedad, Propiedad, Region, TipoPropiedad, buscar_comuna, comunas_agrupadas
 
 
-class PropiedadForm(forms.ModelForm):
+class RegionYComunaMixin:
+    """Dos listas: primero la región y después la comuna. Con JavaScript la lista de comunas muestra
+    solo las de la región elegida (static/js/app.js). La región que se guarda sale de la comuna."""
+
+    def agregar_region_y_comuna(self):
+        self.fields["region"] = forms.ModelChoiceField(
+            label="Región", queryset=Region.objects.all(), empty_label="Elige una región",
+            initial=getattr(self.instance, "region_id", None), widget=forms.Select(attrs={"data-comunas": "si"}))
+        self.fields["comuna"].widget = forms.Select(choices=comunas_agrupadas())
+
+    def clean(self):
+        datos = super().clean()
+        region, comuna = datos.get("region"), buscar_comuna(datos.get("comuna"))
+        if region and comuna and comuna.region_id != region.pk:
+            self.add_error("comuna", f"{comuna} no está en la región de {region}.")
+        return datos
+
+
+class PropiedadForm(RegionYComunaMixin, forms.ModelForm):
     class Meta:
         model = Propiedad
         fields = [
             "titulo", "tipo", "operacion", "modalidad_arriendo", "precio", "moneda",
             "propietario", "arrendatario",
-            "zona", "comuna", "sector_publico", "direccion_exacta",
+            "comuna", "sector_publico", "direccion_exacta",
             "dormitorios", "banos", "estacionamientos", "superficie_util", "superficie_total",
             "descripcion", "caracteristicas", "video_url",
         ]
@@ -33,6 +52,10 @@ class PropiedadForm(forms.ModelForm):
         # Solo tipos activos, más el que ya tenía la propiedad.
         self.fields["tipo"].queryset = TipoPropiedad.objects.filter(
             Q(activo=True) | Q(pk=self.instance.tipo_id))
+        textos_vacios(self, tipo="Elige un tipo", operacion="Elige una operación",
+                      modalidad_arriendo="Solo si es arriendo", propietario="Elige el propietario",
+                      arrendatario="Sin arrendatario")
+        self.agregar_region_y_comuna()
 
 
 class FiltroPropiedadesForm(forms.Form):
@@ -45,8 +68,8 @@ class FiltroPropiedadesForm(forms.Form):
                                   widget=forms.Select(attrs={"class": "form-select"}))
     tipo = forms.ModelChoiceField(required=False, queryset=TipoPropiedad.objects.all(), empty_label="Todos los tipos",
                                   widget=forms.Select(attrs={"class": "form-select"}))
-    zona = forms.ChoiceField(required=False, choices=[("", "Todas las zonas")] + Propiedad.Zona.choices,
-                             widget=forms.Select(attrs={"class": "form-select"}))
+    region = forms.ModelChoiceField(required=False, queryset=Region.objects.all(), empty_label="Todas las regiones",
+                                    widget=forms.Select(attrs={"class": "form-select"}))
     moneda = forms.ChoiceField(required=False, choices=Propiedad.Moneda.choices, initial="CLP",
                                widget=forms.Select(attrs={"class": "form-select"}))
     precio_min = forms.DecimalField(required=False, min_value=0, widget=forms.NumberInput(
@@ -83,3 +106,16 @@ class TipoPropiedadForm(forms.ModelForm):
         if not self.instance.pk and otros.filter(clave=slugify(nombre)[:30]).exists():
             raise forms.ValidationError("Ya existe un tipo con un nombre equivalente.")
         return nombre
+
+
+class ComprobantePagoForm(forms.ModelForm):
+    """Se dibuja campo por campo en la ficha de la propiedad, por eso cada widget trae su clase.
+    La propiedad no se pregunta: la fija la vista."""
+    class Meta:
+        model = ComprobantePago
+        fields = ["nombre", "fecha", "imagen"]
+        widgets = {
+            "nombre": forms.TextInput(attrs={"class": "form-control", "placeholder": "Nombre (ej.: Arriendo marzo 2026)"}),
+            "fecha": forms.DateInput(attrs={"class": "form-control", "type": "date"}, format="%Y-%m-%d"),
+            "imagen": forms.ClearableFileInput(attrs={"class": "form-control", "accept": ".jpg,.jpeg,.png"}),
+        }

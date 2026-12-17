@@ -1,5 +1,5 @@
 {% extends "core/base_crm.html" %}
-{% load formato %}
+{% load formato uf %}
 {% block titulo_crm %}{{ propiedad.codigo }}{% endblock %}
 {% block contenido %}
 <div class="crm-encabezado">
@@ -52,7 +52,7 @@
     <div class="tarjeta mb-3"><div class="tarjeta-titulo">Ficha comercial</div>
       <div class="tarjeta-cuerpo">
         <div class="row g-3 mb-3">
-          <div class="col-sm-4"><div class="small text-secondary">Precio</div><div class="fs-4 fw-bold">{{ propiedad.precio|precio:propiedad.moneda }}</div></div>
+          <div class="col-sm-4"><div class="small text-secondary">Precio</div><div class="fs-4 fw-bold">{{ propiedad.precio|precio:propiedad.moneda }}</div><div class="small text-secondary">{{ propiedad.precio|en_pesos:propiedad.moneda }}</div></div>
           <div class="col-4 col-sm-2"><div class="small text-secondary">Dormitorios</div><div class="fs-5">{{ propiedad.dormitorios|default:"—" }}</div></div>
           <div class="col-4 col-sm-2"><div class="small text-secondary">Baños</div><div class="fs-5">{{ propiedad.banos|default:"—" }}</div></div>
           <div class="col-4 col-sm-2"><div class="small text-secondary">Estacionam.</div><div class="fs-5">{{ propiedad.estacionamientos|default:"—" }}</div></div>
@@ -86,7 +86,7 @@
         {% for e in encargos %}
           <tr>
             <td class="small">{{ e.comision_texto }} % · {% if e.exclusividad %}con{% else %}sin{% endif %} exclusividad
-              <div class="text-secondary">{{ e.fecha_inicio|date:"d-m-Y" }} al {{ e.fecha_vencimiento|date:"d-m-Y" }}</div></td>
+              <div class="text-secondary">{{ e.fecha_inicio|date:"d-m-Y" }} {% if e.fecha_vencimiento %}al {{ e.fecha_vencimiento|date:"d-m-Y" }}{% else %}· sin vencimiento{% endif %}</div></td>
             <td class="text-end text-nowrap"><span class="estado estado-{{ e.estado_vigencia }}">{{ e.estado_vigencia|capfirst }}</span>
               <a href="{% url 'captacion:encargo_editar' e.pk %}" class="btn btn-sm btn-light ms-1" title="Editar"><i class="bi bi-pencil"></i></a></td>
           </tr>
@@ -99,7 +99,7 @@
       <div class="tarjeta-cuerpo">
         <div class="dato-privado mb-3"><div class="small text-secondary">Dirección exacta</div>{{ propiedad.direccion_exacta }}</div>
         <div class="small text-secondary">Se muestra en el portal</div>
-        <div class="mb-3">{{ propiedad.get_zona_display }} · {{ propiedad.comuna }}{% if propiedad.sector_publico %} · {{ propiedad.sector_publico }}{% endif %}</div>
+        <div class="mb-3">{{ propiedad.comuna }}{% if propiedad.region %} · Región de {{ propiedad.region }}{% endif %}{% if propiedad.sector_publico %} · {{ propiedad.sector_publico }}{% endif %}</div>
         <div class="small text-secondary">Propietario</div>
         <div class="mb-3 fw-semibold">{{ propiedad.propietario }}
           <div class="small fw-normal">{{ propiedad.propietario.rut|rut }}{% if propiedad.propietario.telefono %} · {{ propiedad.propietario.telefono }}{% endif %}</div></div>
@@ -107,6 +107,8 @@
     </div>
 
     {% include "documentos/_lista.html" %}
+
+    {% include "propiedades/_comprobantes.html" %}
 
     {% include "comercial/_oportunidades.html" with mostrar="contacto" nueva_param="propiedad" nueva_id=propiedad.pk %}
 

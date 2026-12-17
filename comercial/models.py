@@ -87,8 +87,10 @@ class Oportunidad(Auditado):
     # Cambios de etapa (siempre quedan en el historial)
     # ------------------------------------------------------------------
 
-    def cambiar_etapa(self, nueva):
-        """Devuelve True si la etapa cambió. Lanza ValidationError si no se puede."""
+    def cambiar_etapa(self, nueva, motivo=""):
+        """Devuelve True si la etapa cambió. Lanza ValidationError si no se puede.
+        Retroceder (volver a una etapa anterior) exige un motivo, que queda en el historial."""
+        motivo = (motivo or "").strip()
         if not self.abierta:
             raise ValidationError("La oportunidad está cerrada.")
         if nueva not in self.ABIERTAS:
@@ -97,10 +99,16 @@ class Oportunidad(Auditado):
             raise ValidationError("Asigne una propiedad antes de pasar a esa etapa.")
         if nueva == self.etapa:
             return False
+        retrocede = self.ABIERTAS.index(nueva) < self.ABIERTAS.index(self.etapa)
+        if retrocede and not motivo:
+            raise ValidationError("Indique el motivo por el que la oportunidad retrocede de etapa.")
         anterior = self.get_etapa_display()
         self.etapa = nueva
         self.save()
-        self._registrar(f"Etapa cambiada de «{anterior}» a «{self.get_etapa_display()}».")
+        if retrocede:
+            self._registrar(f"Etapa retrocedida de «{anterior}» a «{self.get_etapa_display()}». Motivo: {motivo}")
+        else:
+            self._registrar(f"Etapa cambiada de «{anterior}» a «{self.get_etapa_display()}».")
         return True
 
     def perder(self, motivo):
@@ -303,16 +311,20 @@ class Operacion(Auditado):
 
     # ------------------------------------------------------------------
 
-    @staticmethod
-    def comision_sugerida(propiedad, precio_final):
-        """Comisión según el encargo de corretaje vigente hoy. Devuelve (monto, encargo) o (None, None)."""
-        if precio_final is None:
-            return None, None
-        hoy = timezone.localdate()
-        encargo = propiedad.encargos.filter(fecha_inicio__lte=hoy, fecha_vencimiento__gte=hoy).first()
+    @property
+    def encargo_del_cierre(self):
+        """Encargo de corretaje vigente el día del cierre (hoy, si aún no se registra), o None."""
+        fecha = timezone.localtime(self.creado).date() if self.pk else timezone.localdate()
+        return self.propiedad.encargos.vigentes(fecha).first()
+
+    def calcular_comision(self):
+        """La comisión no se escribe a mano: es el % del encargo aplicado al precio final, en su misma moneda."""
+        encargo = self.encargo_del_cierre
         if encargo is None:
-            return None, None
-        return (Decimal(precio_final) * encargo.comision_pct / 100).quantize(Decimal("0.01")), encargo
+            raise ValidationError("La propiedad no tiene un encargo de corretaje vigente. Regístrelo en la ficha "
+                                  "de la propiedad, con su % de comisión, para calcular la comisión del cierre.")
+        self.comision_monto = (self.precio_final * encargo.comision_pct / 100).quantize(Decimal("0.01"))
+        self.comision_moneda = self.moneda
 
     def cerrar(self):
         """Registra el cierre: la oportunidad queda ganada y la propiedad, vendida o arrendada."""
@@ -330,6 +342,7 @@ class Operacion(Auditado):
         # transaction.atomic(): o se guarda todo (operación, oportunidad y propiedad) o nada.
         with transaction.atomic():
             self.propiedad, self.tipo = propiedad, propiedad.operacion
+            self.calcular_comision()
             self.full_clean(exclude=["oportunidad", "propiedad"])
             self.save()
 

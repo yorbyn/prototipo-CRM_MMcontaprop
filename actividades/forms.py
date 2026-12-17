@@ -2,6 +2,7 @@ from django import forms
 from django.utils import timezone
 
 from contactos.models import Contacto
+from core.forms import textos_vacios
 from propiedades.models import Propiedad
 
 from .models import Actividad
@@ -47,6 +48,7 @@ class ProgramarForm(forms.ModelForm):
         self.fields["tipo"].choices = [(t.value, t.label) for t in Actividad.TIPOS_AGENDA]
         self.fields["propiedad"].queryset = Propiedad.objects.exclude(estado=Propiedad.Estado.ANULADA)
         self.fields["contacto"].queryset = Contacto.objects.order_by("nombre")
+        textos_vacios(self, contacto="Sin contacto", propiedad="Sin propiedad")
         if fijo in ("contacto", "propiedad"):
             del self.fields[fijo]
         elif fijo == "oportunidad":

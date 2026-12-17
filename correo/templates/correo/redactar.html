@@ -1,5 +1,5 @@
 {% extends "core/base_crm.html" %}
-{% load crispy_forms_tags %}
+{% load crispy_forms_tags static %}
 {% block titulo_crm %}Enviar correo{% endblock %}
 {% block contenido %}
 <div class="crm-encabezado">
@@ -15,7 +15,7 @@
 
 <div class="row g-3">
   <div class="col-xl-8">
-    <form method="get" class="d-flex gap-2 mb-3">
+    <form method="get" class="d-flex gap-2 mb-3" id="elegir-plantilla">
       {% if contacto %}<input type="hidden" name="contacto" value="{{ contacto.pk }}">{% endif %}
       {% if propiedad %}<input type="hidden" name="propiedad" value="{{ propiedad.pk }}">{% endif %}
       {% if oportunidad %}<input type="hidden" name="oportunidad" value="{{ oportunidad.pk }}">{% endif %}
@@ -38,13 +38,14 @@
         {{ form.asunto|as_crispy_field }}
         {{ form.cuerpo|as_crispy_field }}
       </div></div>
+      {% if contacto %}{% include "correo/_vista_previa.html" %}{% else %}{% include "correo/_vista_previa.html" with nombre_pendiente="Nombre del contacto" %}{% endif %}
       <button class="btn btn-primary px-4"><i class="bi bi-send"></i> Enviar</button>
       <span class="small text-secondary ms-2">Se envía desde la cuenta de Gmail configurada; las respuestas llegan a su bandeja habitual.</span>
     </form>
   </div>
   <div class="col-xl-4">
-    <div class="tarjeta"><div class="tarjeta-cuerpo">{% include "correo/_variables.html" %}
-      <div class="small text-secondary mt-2">Nunca se incluyen datos privados (dirección exacta, RUT, propietario).</div></div></div>
+    {% include "correo/_variables.html" with nota="Nunca se incluyen datos privados (dirección exacta, RUT, propietario)." %}
   </div>
 </div>
 {% endblock %}
+{% block js %}<script src="{% static 'js/correo.js' %}"></script>{% endblock %}

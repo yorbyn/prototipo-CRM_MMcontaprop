@@ -2,6 +2,7 @@ from django import forms
 from django.db.models import Q
 
 from contactos.models import Contacto
+from core.forms import textos_vacios
 from propiedades.models import Propiedad
 
 from .models import ESTADOS_NO_OFRECIBLES, Oferta, Operacion, Oportunidad
@@ -32,6 +33,7 @@ class OportunidadForm(forms.ModelForm):
         self.fields["contacto"].queryset = Contacto.objects.filter(es_interesado=True).order_by("nombre")
         self.fields["contacto"].help_text = "Solo contactos con rol de interesado."
         self.fields["propiedad"].queryset = propiedades_ofrecibles()
+        textos_vacios(self, contacto="Elige el interesado", propiedad="Sin propiedad por ahora")
 
     def clean(self):
         datos = super().clean()
@@ -50,6 +52,11 @@ class OportunidadForm(forms.ModelForm):
 class EtapaForm(forms.Form):
     etapa = forms.ChoiceField(choices=[(e.value, e.label) for e in Oportunidad.ABIERTAS],
                               widget=forms.Select(attrs={"class": "form-select"}))
+    # Opcional aquí: el modelo lo exige solo si la oportunidad retrocede de etapa
+    motivo = forms.CharField(label="Motivo del retroceso", max_length=500, required=False,
+                             widget=forms.Textarea(attrs={
+                                 "class": "form-control", "rows": 2,
+                                 "placeholder": "Ej.: el cliente pidió ver otras opciones antes de negociar"}))
 
 
 class PerdidaForm(forms.Form):
@@ -68,6 +75,7 @@ class AsignarPropiedadForm(forms.Form):
             # El interesado no puede ser el propietario.
             propiedades = propiedades.exclude(propietario_id=oportunidad.contacto_id)
         self.fields["propiedad"].queryset = propiedades
+        textos_vacios(self, propiedad="Elige una propiedad")
 
 
 class FiltroOportunidadesForm(forms.Form):
@@ -93,11 +101,12 @@ class RespuestaOfertaForm(forms.Form):
 
 
 class OperacionForm(forms.ModelForm):
-    """Cierre (o edición) de la operación. Muestra las fechas según sea venta o arriendo."""
+    """Cierre (o edición) de la operación. Muestra las fechas según sea venta o arriendo.
+    La comisión no se pide: la calcula Operacion.calcular_comision()."""
 
     class Meta:
         model = Operacion
-        fields = ["precio_final", "moneda", "comision_monto", "comision_moneda",
+        fields = ["precio_final", "moneda",
                   "fecha_promesa", "fecha_escritura", "fecha_firma_contrato",
                   "comision_pagada", "fecha_pago_comision"]
         widgets = {campo: forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")

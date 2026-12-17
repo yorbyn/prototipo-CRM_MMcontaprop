@@ -2,7 +2,65 @@
 {% block titulo_crm %}Inicio{% endblock %}
 {% block contenido %}
 <div class="crm-encabezado">
-  <div><h1>Inicio del CRM</h1><div class="sub">Panel provisorio: el panel completo se agrega cuando todas las apps tengan sus pantallas.</div></div>
+  <div><h1>Inicio del CRM</h1><div class="sub">Lo que hay que atender hoy, {% now "l j \d\e F" %}.</div></div>
+</div>
+
+<div class="resumen">
+  <a class="cifra" href="{% url 'actividades:agenda' %}">
+    <i class="bi bi-calendar-week"></i><span class="numero">{{ n_agenda }}</span><span class="nombre">Visitas y tareas para hoy</span>
+  </a>
+  <a class="cifra" href="{% url 'captacion:lista' %}">
+    <i class="bi bi-inbox"></i><span class="numero">{{ n_solicitudes }}</span><span class="nombre">Solicitudes por revisar</span>
+  </a>
+  <a class="cifra" href="{% url 'comercial:lista' %}">
+    <i class="bi bi-briefcase"></i><span class="numero">{{ n_abiertas }}</span><span class="nombre">Oportunidades abiertas</span>
+  </a>
+  <a class="cifra" href="{% url 'propiedades:propiedad_lista' %}?estado=disponible">
+    <i class="bi bi-house-check"></i><span class="numero">{{ n_publicadas }}</span><span class="nombre">Propiedades publicadas</span>
+  </a>
+</div>
+
+<div class="row g-3">
+  <div class="col-xl-8">
+    <div class="tarjeta mb-3"><div class="tarjeta-titulo">Agenda de hoy
+      <a href="{% url 'actividades:agenda' %}" class="small fw-normal">Ver agenda</a></div>
+      <div class="tarjeta-cuerpo">
+        {% for a in agenda %}{% include "actividades/_item_agenda.html" %}
+        {% empty %}<p class="text-secondary small mb-0">No hay visitas ni tareas pendientes para hoy.</p>{% endfor %}
+        {% if n_agenda > 8 %}<p class="small text-secondary mb-0">Se muestran 8 de {{ n_agenda }}.</p>{% endif %}
+      </div></div>
+
+    <div class="tarjeta mb-3"><div class="tarjeta-titulo">Solicitudes por revisar
+      <a href="{% url 'captacion:lista' %}" class="small fw-normal">Ver todas</a></div>
+      <div class="tarjeta-cuerpo">
+        {% for s in solicitudes %}
+          <div class="fila-inicio">
+            <div><a href="{{ s.get_absolute_url }}" class="fw-semibold">{{ s.nombre }}</a>
+              <div class="small text-secondary">{{ s.tipo }} en {{ s.get_operacion_display|lower }} · {{ s.comuna }}</div></div>
+            <div class="small text-secondary text-nowrap">{{ s.creado|date:"d-m-Y" }}</div>
+          </div>
+        {% empty %}<p class="text-secondary small mb-0">No hay solicitudes pendientes.</p>{% endfor %}
+      </div></div>
+  </div>
+
+  <div class="col-xl-4">
+    <div class="tarjeta mb-3"><div class="tarjeta-titulo">Oportunidades por etapa</div>
+      <div class="tarjeta-cuerpo">
+        {% for nombre, total, valor in etapas %}
+          <div class="fila-inicio"><span>{{ nombre }}</span><span class="fw-semibold">{{ total }}</span></div>
+        {% endfor %}
+      </div></div>
+
+    <div class="tarjeta mb-3"><div class="tarjeta-titulo">Encargos por vencer <span class="small fw-normal text-secondary">30 días</span></div>
+      <div class="tarjeta-cuerpo">
+        {% for e in por_vencer %}
+          <div class="fila-inicio">
+            <div><a href="{{ e.propiedad.get_absolute_url }}" class="fw-semibold">{{ e.propiedad.codigo }}</a>
+              <div class="small text-secondary">{{ e.propiedad.titulo|truncatechars:30 }}</div></div>
+            <div class="small text-nowrap">vence {{ e.fecha_vencimiento|date:"d-m-Y" }}</div>
+          </div>
+        {% empty %}<p class="text-secondary small mb-0">Ninguna propiedad publicada tiene el encargo por vencer.</p>{% endfor %}
+      </div></div>
+  </div>
 </div>
 {% endblock %}
-

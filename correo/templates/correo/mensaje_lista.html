@@ -9,16 +9,22 @@
   </div>
 </div>
 {% if en_consola %}<div class="alert alert-info small"><i class="bi bi-terminal"></i> <strong>Modo desarrollo:</strong> los correos no se envían; se muestran en la terminal donde corre <code>runserver</code> y quedan en el historial. Para enviarlos de verdad, complete GMAIL_USUARIO y GMAIL_CONTRASENA_APLICACION en <code>.env</code>.</div>{% endif %}
+{% if correo_avisos %}<p class="small text-secondary">Los avisos automáticos del portal llegan a <strong>{{ correo_avisos }}</strong>.</p>
+{% else %}<div class="alert alert-warning small">No hay un correo para recibir los avisos del portal. Complete CORREO_AVISOS o EMPRESA_EMAIL en <code>.env</code> y reinicie el servidor.</div>{% endif %}
 <div class="tarjeta"><div class="table-responsive"><table class="table table-crm">
   <thead><tr><th>Fecha</th><th>Para</th><th>Asunto</th><th class="text-end">Estado</th></tr></thead>
   <tbody>
   {% for m in pagina %}
     <tr>
       <td class="small text-nowrap">{{ m.creado|date:"d-m-Y H:i" }}</td>
-      <td><a href="{{ m.contacto.get_absolute_url }}">{{ m.contacto }}</a><div class="small text-secondary">{{ m.para }}</div></td>
+      <td>{% if m.es_aviso %}<span class="badge bg-morado">Aviso automático</span>{% elif m.contacto %}<a href="{{ m.contacto.get_absolute_url }}">{{ m.contacto }}</a>{% endif %}<div class="small text-secondary">{{ m.para }}</div></td>
       <td class="small">{{ m.asunto }}{% if m.propiedad %} <span class="text-secondary">· {{ m.propiedad.codigo }}</span>{% endif %}
+        {% if m.es_aviso and m.solicitud %}<div><a href="{{ m.solicitud.get_absolute_url }}">Ver solicitud #{{ m.solicitud.pk }}</a></div>
+        {% elif m.es_aviso and m.oportunidad %}<div><a href="{{ m.oportunidad.get_absolute_url }}">Ver oportunidad #{{ m.oportunidad.pk }}</a></div>{% endif %}
         {% if m.error %}<div class="text-danger small">{{ m.error|truncatechars:160 }}</div>{% endif %}</td>
-      <td class="text-end"><span class="estado {% if m.estado == 'enviado' %}estado-realizada{% else %}estado-vencida{% endif %}">{{ m.get_estado_display }}</span></td>
+      <td class="text-end"><span class="estado {% if m.estado == 'enviado' %}estado-realizada{% else %}estado-vencida{% endif %}">{{ m.get_estado_display }}</span>
+        {% if m.es_aviso and m.estado == 'error' %}<form method="post" action="{% url 'correo:reenviar_aviso' m.pk %}" class="mt-1">{% csrf_token %}
+          <button class="btn btn-sm btn-dark text-nowrap"><i class="bi bi-arrow-repeat"></i> Reenviar</button></form>{% endif %}</td>
     </tr>
   {% empty %}<tr><td colspan="4" class="text-center text-secondary p-4">Aún no se han enviado correos.</td></tr>{% endfor %}
   </tbody></table></div></div>

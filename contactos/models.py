@@ -5,7 +5,7 @@ from django.urls import reverse
 
 from core.models import Auditado
 from core.validators import normalizar_rut, validar_rut
-from propiedades.models import Propiedad
+from propiedades.models import Propiedad, Region
 
 
 class Contacto(Auditado):
@@ -54,17 +54,19 @@ class Contacto(Auditado):
             raise ValidationError("Marca al menos un rol para el contacto.")
         if self.es_propietario and not self.rut:
             raise ValidationError({"rut": "El RUT es obligatorio para un propietario."})
-
+        if not (self.telefono.strip() or self.email.strip()):
+                    raise ValidationError("Indique al menos un teléfono o un correo para poder contactarlo.")
 
 class PreferenciaBusqueda(Auditado):
     """Qué busca un interesado. Un contacto puede tener varias (por ejemplo, casa en venta
-    en el norte y departamento en arriendo en el centro). Los campos vacíos significan
+    en La Serena y departamento en arriendo en Santiago). Los campos vacíos significan
     «cualquiera». Se usan en el cruce de propiedades (comercial/cruce.py)."""
     contacto = models.ForeignKey(Contacto, on_delete=models.CASCADE, related_name="preferencias")
     operacion = models.CharField("operación", max_length=10, choices=Propiedad.Operacion.choices)
     tipo = models.ForeignKey("propiedades.TipoPropiedad", on_delete=models.PROTECT, null=True, blank=True,
                              related_name="preferencias", verbose_name="tipo de inmueble")
-    zona = models.CharField(max_length=10, blank=True, choices=Propiedad.Zona.choices)
+    region = models.ForeignKey(Region, on_delete=models.PROTECT, null=True, blank=True,
+                               related_name="preferencias", verbose_name="región")
     moneda = models.CharField(max_length=3, default="CLP", choices=Propiedad.Moneda.choices)
     precio_min = models.DecimalField("precio desde", max_digits=14, decimal_places=2, null=True, blank=True,
                                      validators=[MinValueValidator(0)])

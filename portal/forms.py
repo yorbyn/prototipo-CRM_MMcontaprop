@@ -2,7 +2,7 @@ from django import forms
 
 from captacion.forms import CAMPOS_SOLICITUD_PUBLICOS, SolicitudBaseForm
 from captacion.models import FotoSolicitud, SolicitudCaptacion
-from propiedades.models import Propiedad, TipoPropiedad
+from propiedades.models import Propiedad, Region, TipoPropiedad
 
 
 class BusquedaForm(forms.Form):
@@ -12,8 +12,8 @@ class BusquedaForm(forms.Form):
     tipo = forms.ModelChoiceField(required=False, empty_label="Todos los tipos",
                                   queryset=TipoPropiedad.objects.filter(activo=True),
                                   widget=forms.Select(attrs={"class": "form-select"}))
-    zona = forms.ChoiceField(required=False, choices=[("", "Todas las zonas")] + Propiedad.Zona.choices,
-                             widget=forms.Select(attrs={"class": "form-select"}))
+    region = forms.ModelChoiceField(required=False, queryset=Region.objects.all(), empty_label="Todas las regiones",
+                                    widget=forms.Select(attrs={"class": "form-select"}))
     dormitorios = forms.ChoiceField(required=False, widget=forms.Select(attrs={"class": "form-select"}),
                                     choices=[("", "Cualquiera"), ("1", "1 o más"), ("2", "2 o más"),
                                              ("3", "3 o más"), ("4", "4 o más")])

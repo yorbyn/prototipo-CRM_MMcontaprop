@@ -1,19 +1,19 @@
 {% extends "core/base_crm.html" %}
-{% load formato %}
+{% load formato uf %}
 {% block titulo_crm %}Propiedades{% endblock %}
 {% block contenido %}
 <div class="crm-encabezado">
-  <div><h1>Inventario de propiedades</h1><div class="sub">{{ total }} propiedad{{ total|pluralize:"es" }}</div></div>
+  <div><h1>Inventario de propiedades</h1><div class="sub">{{ total }} propiedad{{ total|pluralize:"es" }}{% uf_hoy as uf %}{% if uf %} · UF hoy {{ uf }}{% endif %}</div></div>
+  <a href="{% url 'propiedades:propiedad_crear' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Nueva propiedad</a>
 </div>
 
-<a href="{% url 'propiedades:propiedad_crear' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Nueva propiedad</a>
 <form method="get" class="filtros">
   <div class="row g-2 align-items-end">
     <div class="col-lg-4">{{ filtros.q }}</div>
     <div class="col-6 col-lg-2">{{ filtros.estado }}</div>
     <div class="col-6 col-lg-2">{{ filtros.operacion }}</div>
     <div class="col-6 col-lg-2">{{ filtros.tipo }}</div>
-    <div class="col-6 col-lg-2">{{ filtros.zona }}</div>
+    <div class="col-6 col-lg-2">{{ filtros.region }}</div>
     <div class="col-4 col-lg-2">{{ filtros.moneda }}</div>
     <div class="col-4 col-lg-2">{{ filtros.precio_min }}</div>
     <div class="col-4 col-lg-2">{{ filtros.precio_max }}</div>
@@ -27,7 +27,7 @@
 <div class="tarjeta">
   <div class="table-responsive">
     <table class="table table-crm">
-      <thead><tr><th></th><th>Código</th><th>Propiedad</th><th>Operación</th><th>Zona / comuna</th><th class="text-end">Precio</th><th>Propietario</th><th>Estado</th></tr></thead>
+      <thead><tr><th></th><th>Código</th><th>Propiedad</th><th>Operación</th><th>Comuna / región</th><th class="text-end">Precio</th><th>Propietario</th><th>Estado</th></tr></thead>
       <tbody>
       {% for p in pagina %}
         <tr>
@@ -35,8 +35,8 @@
           <td><a href="{{ p.get_absolute_url }}" class="fw-semibold text-nowrap">{{ p.codigo }}</a></td>
           <td>{{ p.titulo|truncatechars:42 }}<div class="small text-secondary">{{ p.tipo }}{% if p.dormitorios %} · {{ p.dormitorios }} dorm.{% endif %}</div></td>
           <td class="small">{{ p.get_operacion_display }}{% if p.modalidad_arriendo %}<div class="text-secondary">{{ p.get_modalidad_arriendo_display }}</div>{% endif %}</td>
-          <td class="small">{{ p.get_zona_display }}<div class="text-secondary">{{ p.comuna }}</div></td>
-          <td class="text-end text-nowrap fw-semibold">{{ p.precio|precio:p.moneda }}</td>
+          <td class="small">{{ p.comuna }}<div class="text-secondary">{{ p.region|default:"" }}</div></td>
+          <td class="text-end text-nowrap fw-semibold">{{ p.precio|precio:p.moneda }}<div class="small fw-normal text-secondary">{{ p.precio|en_pesos:p.moneda }}</div></td>
           <td class="small">{{ p.propietario }}</td>
           <td><span class="estado estado-{{ p.estado }}">{{ p.get_estado_display }}</span></td>
         </tr>

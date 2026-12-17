@@ -2,7 +2,7 @@
 Cruce entre preferencias de búsqueda y propiedades.
 
 Una propiedad calza con una preferencia cuando coincide la operación y, si la
-preferencia los indica, el tipo, la zona, los dormitorios mínimos y el rango de
+preferencia los indica, el tipo, la región, los dormitorios mínimos y el rango de
 precio. Los campos vacíos de la preferencia significan «cualquiera». El precio
 solo se compara en la misma moneda (no se convierte UF a pesos); una propiedad
 sin precio no calza con una preferencia que tenga rango de precio.
@@ -19,8 +19,8 @@ def _filtro_propiedades(pref):
     q = Q(operacion=pref.operacion)
     if pref.tipo:
         q &= Q(tipo=pref.tipo)
-    if pref.zona:
-        q &= Q(zona=pref.zona)
+    if pref.region_id:
+        q &= Q(region=pref.region_id)
     if pref.dormitorios_min:
         q &= Q(dormitorios__gte=pref.dormitorios_min)
     if pref.tiene_precio:
@@ -57,7 +57,7 @@ def interesados_para(propiedad, limite=50):
     if propiedad.estado in ESTADOS_NO_OFRECIBLES:
         return []
     p = propiedad
-    q = Q(operacion=p.operacion) & (Q(tipo__isnull=True) | Q(tipo=p.tipo)) & (Q(zona="") | Q(zona=p.zona))
+    q = Q(operacion=p.operacion) & (Q(tipo__isnull=True) | Q(tipo=p.tipo)) & (Q(region__isnull=True) | Q(region=p.region_id))
     q &= Q(dormitorios_min__isnull=True) | Q(dormitorios_min=0) | (
         Q(dormitorios_min__lte=p.dormitorios) if p.dormitorios is not None else Q(pk__in=[]))
     sin_precio = Q(precio_min__isnull=True, precio_max__isnull=True)

@@ -6,6 +6,7 @@ from django.views.decorators.http import require_POST
 
 from actividades.forms import ActividadForm, ProgramarForm
 from comercial.cruce import propiedades_para
+from core.forms import errores_como_mensajes
 from core.permisos import crm_requerido
 from documentos.forms import DocumentoForm
 
@@ -97,9 +98,7 @@ def preferencia_crear(request, pk):
         form.save()
         messages.success(request, "Preferencia de búsqueda registrada.")
     else:
-        for errores in form.errors.values():
-            for error in errores:
-                messages.error(request, error)
+        errores_como_mensajes(request, form)
     return redirect(contacto.get_absolute_url() + "#preferencias")
 
 

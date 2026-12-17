@@ -17,7 +17,7 @@ from django.core.exceptions import ValidationError
 from django.core.files import File
 from django.core.validators import FileExtensionValidator, MaxValueValidator, MinValueValidator
 from django.db import models, transaction
-from django.db.models import Max
+from django.db.models import Max, Q
 from django.urls import reverse
 from django.utils import timezone
 
@@ -32,7 +32,7 @@ from core.validators import (
     normalizar_rut,
     validar_rut,
 )
-from propiedades.models import FotoPropiedad, Propiedad, TipoPropiedad
+from propiedades.models import FotoPropiedad, Propiedad, Region, TipoPropiedad, asignar_comuna
 
 
 class SolicitudCaptacion(Auditado):
@@ -61,8 +61,9 @@ class SolicitudCaptacion(Auditado):
     operacion = models.CharField("operación", max_length=10, choices=Propiedad.Operacion.choices)
     modalidad_arriendo = models.CharField("modalidad de arriendo", max_length=12, blank=True,
                                           choices=Propiedad.ModalidadArriendo.choices)
-    zona = models.CharField(max_length=10, choices=Propiedad.Zona.choices)
     comuna = models.CharField(max_length=80)
+    region = models.ForeignKey(Region, on_delete=models.PROTECT, null=True, blank=True, editable=False,
+                               related_name="solicitudes", verbose_name="región")
     direccion = models.CharField("dirección del inmueble", max_length=200,
                                  help_text="Es privada: nunca se publica en el portal.")
     dormitorios = models.PositiveSmallIntegerField(null=True, blank=True,
@@ -96,15 +97,19 @@ class SolicitudCaptacion(Auditado):
     def get_absolute_url(self):
         return reverse("captacion:detalle", args=[self.pk])
 
+    def save(self, *args, **kwargs):
+        asignar_comuna(self, obligatoria=False)
+        super().save(*args, **kwargs)
+
     @property
     def pendiente(self):
         return self.estado == self.Estado.PENDIENTE
 
     def clean(self):
-        # Se guardan siempre igual: RUT «12345678-K», correo en minúsculas y comuna sin espacios dobles.
+        # Se guardan siempre igual: RUT «12345678-K», correo en minúsculas y la comuna con su nombre oficial.
         self.rut = normalizar_rut(self.rut)
         self.email = (self.email or "").strip().lower()
-        self.comuna = " ".join((self.comuna or "").split())
+        asignar_comuna(self)
         if not (self.email or self.telefono):
             raise ValidationError("Indique al menos un correo o un teléfono de contacto.")
         if self.operacion == Propiedad.Operacion.VENTA:
@@ -179,7 +184,7 @@ class SolicitudCaptacion(Auditado):
                 precio=self.precio_esperado, moneda=self.moneda,
                 dormitorios=self.dormitorios, banos=self.banos,
                 superficie_util=self.superficie_util, superficie_total=self.superficie_total,
-                zona=self.zona, comuna=self.comuna, direccion_exacta=self.direccion,
+                comuna=self.comuna, direccion_exacta=self.direccion,
                 propietario=contacto, estado=Propiedad.Estado.BORRADOR,
                 # La descripción comercial la redacta la administradora: los comentarios
                 # del propietario pueden traer datos privados.
@@ -207,6 +212,14 @@ class SolicitudCaptacion(Auditado):
         self.save()
 
 
+class EncargoQuerySet(models.QuerySet):
+    def vigentes(self, fecha=None):
+        """Encargos que cubren la fecha indicada (por defecto, hoy). Sin vencimiento = indefinido (sigue vigente)."""
+        fecha = fecha or timezone.localdate()
+        return self.filter(Q(fecha_vencimiento__gte=fecha) | Q(fecha_vencimiento__isnull=True),
+                           fecha_inicio__lte=fecha)
+
+
 class Encargo(Auditado):
     """Encargo de corretaje pactado con el propietario."""
     propiedad = models.ForeignKey(Propiedad, on_delete=models.PROTECT, related_name="encargos")
@@ -217,7 +230,10 @@ class Encargo(Auditado):
     )
     exclusividad = models.BooleanField("con exclusividad", default=False)
     fecha_inicio = models.DateField("inicio")
-    fecha_vencimiento = models.DateField("vencimiento")
+    fecha_vencimiento = models.DateField("vencimiento", null=True, blank=True,
+                                         help_text="Déjalo vacío si el encargo no tiene vencimiento.")
+
+    objects = EncargoQuerySet.as_manager()
 
     class Meta:
         ordering = ["-fecha_inicio", "-id"]
@@ -228,18 +244,20 @@ class Encargo(Auditado):
         return f"Encargo {self.comision_pct}% · {self.propiedad.codigo}"
 
     def clean(self):
-        if self.fecha_inicio and self.fecha_vencimiento:
-            if self.fecha_vencimiento <= self.fecha_inicio:
-                raise ValidationError({"fecha_vencimiento": "El vencimiento debe ser posterior al inicio."})
-            # Dos encargos de la misma propiedad no pueden tener fechas que se crucen.
-            cruzados = Encargo.objects.filter(
-                propiedad_id=self.propiedad_id,
-                fecha_inicio__lte=self.fecha_vencimiento,
-                fecha_vencimiento__gte=self.fecha_inicio,
-            ).exclude(pk=self.pk)
-            if cruzados.exists():
-                raise ValidationError("Las fechas se cruzan con otro encargo de esta propiedad. "
-                                      "Para renovar, el nuevo encargo debe comenzar después del vencimiento anterior.")
+        if not self.fecha_inicio:
+            return
+        if self.fecha_vencimiento and self.fecha_vencimiento <= self.fecha_inicio:
+            raise ValidationError({"fecha_vencimiento": "El vencimiento debe ser posterior al inicio."})
+        # Dos encargos de la misma propiedad no pueden tener fechas que se crucen
+        # (un encargo sin vencimiento se cruza con todo lo que empieza después de él).
+        cruzados = Encargo.objects.filter(propiedad_id=self.propiedad_id).filter(
+            Q(fecha_vencimiento__gte=self.fecha_inicio) | Q(fecha_vencimiento__isnull=True)).exclude(pk=self.pk)
+        if self.fecha_vencimiento:
+            cruzados = cruzados.filter(fecha_inicio__lte=self.fecha_vencimiento)
+        if cruzados.exists():
+            raise ValidationError("Las fechas se cruzan con otro encargo de esta propiedad. "
+                                  "Para renovar, el nuevo encargo debe comenzar después del vencimiento anterior "
+                                  "(si el anterior no tiene vencimiento, ponle uno primero).")
 
     @property
     def estado_vigencia(self):
@@ -247,7 +265,7 @@ class Encargo(Auditado):
         hoy = timezone.localdate()
         if hoy < self.fecha_inicio:
             return "futuro"
-        if hoy > self.fecha_vencimiento:
+        if self.fecha_vencimiento and hoy > self.fecha_vencimiento:
             return "vencido"
         return "vigente"
 
@@ -261,8 +279,8 @@ class Encargo(Auditado):
 
     def resumen(self):
         exclusividad = "con exclusividad" if self.exclusividad else "sin exclusividad"
-        return (f"comisión {self.comision_texto} %, {exclusividad}, del "
-                f"{self.fecha_inicio:%d-%m-%Y} al {self.fecha_vencimiento:%d-%m-%Y}")
+        hasta = f"al {self.fecha_vencimiento:%d-%m-%Y}" if self.fecha_vencimiento else "sin vencimiento"
+        return f"comisión {self.comision_texto} %, {exclusividad}, del {self.fecha_inicio:%d-%m-%Y} {hasta}"
 
 
 # ---------------------------------------------------------------------------
