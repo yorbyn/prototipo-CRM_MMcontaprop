@@ -230,7 +230,7 @@ def crear_desde_cruce(request):
 @crm_requerido
 def cerrar(request, pk):
     """Registrar el cierre: la oportunidad pasa a ganada y la propiedad, sola, a vendida o arrendada.
-    El precio y la comisión se proponen desde la oferta aceptada y el encargo vigente."""
+    El precio se propone desde la oferta aceptada; la comisión se calcula con el encargo vigente."""
     op = get_object_or_404(Oportunidad.objects.select_related("propiedad", "contacto"), pk=pk)
     if not op.abierta or not op.propiedad_id:
         messages.error(request, "Solo se cierra una oportunidad abierta y con propiedad.")
@@ -239,10 +239,12 @@ def cerrar(request, pk):
     aceptada = op.ofertas.filter(respuesta=Oferta.Respuesta.ACEPTADA).order_by("-fecha", "-id").first()
     precio = aceptada.monto if aceptada else op.propiedad.precio
     moneda = aceptada.moneda if aceptada else op.propiedad.moneda
-    sugerida, encargo = Operacion.comision_sugerida(op.propiedad, precio)
-    form = OperacionForm(request.POST or None, instance=operacion, initial={
-        "precio_final": precio, "moneda": moneda, "comision_monto": sugerida, "comision_moneda": moneda,
-    })
+    encargo = operacion.encargo_del_cierre
+    if encargo is None:
+        messages.error(request, "Para registrar el cierre, la propiedad debe tener un encargo de corretaje vigente "
+                                "con su % de comisión. Regístrelo en la ficha de la propiedad.")
+        return redirect(op)
+    form = OperacionForm(request.POST or None, instance=operacion, initial={"precio_final": precio, "moneda": moneda})
     if request.method == "POST" and form.is_valid():
         try:
             form.instance.cerrar()
@@ -269,15 +271,19 @@ def operacion_editar(request, pk):
         messages.error(request, "La operación está anulada.")
         return redirect(op)
     anterior = operacion.resumen()
+    encargo = operacion.encargo_del_cierre
     form = OperacionForm(request.POST or None, instance=operacion)
     if request.method == "POST" and form.is_valid():
+        # Sin encargo (operaciones antiguas) se conserva la comisión que ya tenía
+        if encargo and ("precio_final" in form.changed_data or "moneda" in form.changed_data):
+            operacion.calcular_comision()
         form.save()
         if operacion.resumen() != anterior:
             op._registrar(f"Operación actualizada: {operacion.resumen()}.")
         messages.success(request, "Operación actualizada.")
         return redirect(op.get_absolute_url() + "#operacion")
     return render(request, "comercial/operacion_form.html", {
-        "form": form, "op": op, "operacion": operacion, "titulo": "Editar operación",
+        "form": form, "op": op, "operacion": operacion, "encargo": encargo, "titulo": "Editar operación",
     })
 
 
