@@ -113,10 +113,13 @@ def cambiar_etapa(request, pk):
     op = get_object_or_404(Oportunidad, pk=pk)
     form = EtapaForm(request.POST)
     if not form.is_valid():
-        messages.error(request, "Etapa no válida.")
+        if "motivo" in form.errors:
+            messages.error(request, "El motivo no puede superar los 500 caracteres.")
+        else:
+            messages.error(request, "Etapa no válida.")
         return redirect(op)
     try:
-        if op.cambiar_etapa(form.cleaned_data["etapa"]):
+        if op.cambiar_etapa(form.cleaned_data["etapa"], form.cleaned_data["motivo"]):
             messages.success(request, f"Etapa actualizada a «{op.get_etapa_display()}».")
     except ValidationError as e:
         _errores(request, e)

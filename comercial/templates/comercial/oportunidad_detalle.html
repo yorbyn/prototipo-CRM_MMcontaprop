@@ -64,11 +64,35 @@
     {% if op.abierta %}
     <div class="tarjeta mb-3"><div class="tarjeta-titulo">Seguimiento</div>
       <div class="tarjeta-cuerpo">
-        <form method="post" action="{% url 'comercial:cambiar_etapa' op.pk %}" class="d-flex gap-2">
+        <form method="post" action="{% url 'comercial:cambiar_etapa' op.pk %}" id="form-etapa" data-actual="{{ op.etapa }}">
           {% csrf_token %}
-          {{ form_etapa.etapa }}
-          <button class="btn btn-dark">Cambiar</button>
+          <div class="d-flex gap-2">
+            {{ form_etapa.etapa }}
+            <button class="btn btn-dark">Cambiar</button>
+          </div>
+          {# Solo se muestra al elegir una etapa anterior; el modelo igual exige el motivo #}
+          <div class="mt-2 d-none" data-motivo>
+            <label class="form-label small mb-1" for="{{ form_etapa.motivo.id_for_label }}">Motivo del retroceso (obligatorio)</label>
+            {{ form_etapa.motivo }}
+          </div>
         </form>
+        <script>
+          (function () {
+            const form = document.getElementById("form-etapa");
+            const selector = form.querySelector("select[name=etapa]");
+            const caja = form.querySelector("[data-motivo]");
+            const motivo = caja.querySelector("textarea");
+            // Las opciones están en el orden del embudo: un índice menor es una etapa anterior
+            const actual = Array.from(selector.options).findIndex(o => o.value === form.dataset.actual);
+            function revisar() {
+              const retrocede = selector.selectedIndex < actual;
+              caja.classList.toggle("d-none", !retrocede);
+              motivo.required = retrocede;
+            }
+            selector.addEventListener("change", revisar);
+            revisar();
+          })();
+        </script>
         <p class="small text-secondary mt-2">Para ganarla use «Registrar cierre».</p>
         <button class="btn btn-sm btn-link text-reset p-0" type="button" data-bs-toggle="collapse" data-bs-target="#perder-op"><i class="bi bi-x-circle"></i> Marcar como perdida</button>
         <form method="post" action="{% url 'comercial:perder' op.pk %}" class="collapse mt-2" id="perder-op" data-confirmar="¿Marcar la oportunidad como perdida?">

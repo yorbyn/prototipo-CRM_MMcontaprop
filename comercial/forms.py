@@ -52,6 +52,11 @@ class OportunidadForm(forms.ModelForm):
 class EtapaForm(forms.Form):
     etapa = forms.ChoiceField(choices=[(e.value, e.label) for e in Oportunidad.ABIERTAS],
                               widget=forms.Select(attrs={"class": "form-select"}))
+    # Opcional aquí: el modelo lo exige solo si la oportunidad retrocede de etapa
+    motivo = forms.CharField(label="Motivo del retroceso", max_length=500, required=False,
+                             widget=forms.Textarea(attrs={
+                                 "class": "form-control", "rows": 2,
+                                 "placeholder": "Ej.: el cliente pidió ver otras opciones antes de negociar"}))
 
 
 class PerdidaForm(forms.Form):

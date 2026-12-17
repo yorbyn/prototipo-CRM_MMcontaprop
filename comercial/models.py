@@ -87,8 +87,10 @@ class Oportunidad(Auditado):
     # Cambios de etapa (siempre quedan en el historial)
     # ------------------------------------------------------------------
 
-    def cambiar_etapa(self, nueva):
-        """Devuelve True si la etapa cambió. Lanza ValidationError si no se puede."""
+    def cambiar_etapa(self, nueva, motivo=""):
+        """Devuelve True si la etapa cambió. Lanza ValidationError si no se puede.
+        Retroceder (volver a una etapa anterior) exige un motivo, que queda en el historial."""
+        motivo = (motivo or "").strip()
         if not self.abierta:
             raise ValidationError("La oportunidad está cerrada.")
         if nueva not in self.ABIERTAS:
@@ -97,10 +99,16 @@ class Oportunidad(Auditado):
             raise ValidationError("Asigne una propiedad antes de pasar a esa etapa.")
         if nueva == self.etapa:
             return False
+        retrocede = self.ABIERTAS.index(nueva) < self.ABIERTAS.index(self.etapa)
+        if retrocede and not motivo:
+            raise ValidationError("Indique el motivo por el que la oportunidad retrocede de etapa.")
         anterior = self.get_etapa_display()
         self.etapa = nueva
         self.save()
-        self._registrar(f"Etapa cambiada de «{anterior}» a «{self.get_etapa_display()}».")
+        if retrocede:
+            self._registrar(f"Etapa retrocedida de «{anterior}» a «{self.get_etapa_display()}». Motivo: {motivo}")
+        else:
+            self._registrar(f"Etapa cambiada de «{anterior}» a «{self.get_etapa_display()}».")
         return True
 
     def perder(self, motivo):
